@@ -205,9 +205,9 @@ const api = createApiHandler(policy)
 
 if (process.platform === 'win32') {
   // The session directories materialize ACEs under the session's workspace
-  // root; the manifest records them there. (fromPatterns in the FILE stays
-  // empty for newly granted roots — the panel view re-merges coverage from
-  // _patternRoots at read time, which the assertions below exercise.)
+  // root; the manifest records them there. The panel VIEW re-merges coverage
+  // from _patternRoots at read time (collectViews), which the assertions
+  // below exercise via the API state view.
   await policy._reconcileTail
   const manifest = JSON.parse(readFileSync(policy._manifestFile, 'utf8'))
   const recordA = manifest.workspaces[wsA]
@@ -291,6 +291,36 @@ assert.equal(ctxA.cwd, wsA, 'the command context cwd is the session workspace ro
 const ctxNone = policy._commandContext()
 assert.ok(ctxNone.roots.some((root) => canon(root).toLowerCase() === canon(wsA).toLowerCase()), 'the instance-root context carries the instance workspace root')
 assert.ok(!ctxNone.roots.some((root) => canon(root).toLowerCase() === canon(sessionDirA).toLowerCase()), 'the instance-root context carries no session directories')
+
+// End-to-end through the REAL gate assembly: the getContext closure injected
+// into applyCommandGate must forward the session from the pre-execute event.
+// (Direct _commandContext calls above bypass the closure; this dispatch proves
+// the wiring actually passes the session through.)
+{  
+  ctx.provide('tools', {})
+  const captured = []
+  const original = policy._commandContext
+  policy._commandContext = function patched(session) {
+    captured.push(session)
+    return original.call(this, session)
+  }
+  try {
+    // Re-register the gate now that `tools` is available; the effect registers
+    // the pre-execute listener that calls getContext(exec.agent?.session).
+    policy._registerCommandGate(ctx)
+    await new Promise((resolve) => setTimeout(resolve, 20)) // ctx.inject callback window
+    const decision = await ctx.waterfall(ctx, 'tools/pre-execute', {
+      name: 'bash',
+      agent: { session: sessionA },
+      arguments: { command: 'echo hello' },
+    }, () => Promise.resolve({ kind: 'allow' }))
+    assert.ok(captured.length > 0, 'the gate called the context provider')
+    assert.equal(captured[0], sessionA, 'the injected getContext closure forwards the event session')
+    assert.ok(decision, 'the dispatch completes with a decision')
+  } finally {
+    policy._commandContext = original
+  }
+}
 
 await fiber.dispose()
 

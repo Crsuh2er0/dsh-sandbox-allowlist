@@ -812,6 +812,10 @@ for (const marker of [
   'sabx-busy-spin',
   'localTimeText',
   'sabx-tip',
+  // 会话级授权目录卡片（跨平台半边）：探测改打 session-dirs 路由 + 卡片
+  // 组件两侧必须同步演进，防漂移标记捕捉单侧漂移。
+  'makeSessionDirsCard',
+  'session-dirs',
 ]) {
   assert.ok(source.includes(marker), `lib/client.js carries the marker: ${marker}`)
   assert.ok(tsx.includes(marker), `src/client/index.tsx carries the marker: ${marker}`)
