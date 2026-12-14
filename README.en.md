@@ -9,6 +9,7 @@ plugin mechanism — **no official package code is modified**.
 | Rule | Problem it solves | In one line |
 |---|---|---|
 | **Authorized directories** `allowedDirs` | the agent must write outside the workspace | trusted directories become writable as a whole — no approvals, no disabling the sandbox |
+| **Per-session directories** (session panel) | extra grants for one session only | configured per session, merged with the global list, invisible to other sessions |
 | **Command rules** `commands` | command approvals are too noisy or too loose | allow / ask / deny by command pattern; compound commands are judged segment by segment |
 | **Read restrictions** `noRead` | certain things must not be read by the model | deny outright by file name/path, or allow once via ask |
 
@@ -75,6 +76,11 @@ configuration (**paths are examples — replace them with your real directories*
 | `commands.escalation` | auto-approve sandbox escalations (experimental): `capability` (default) / `never` | same |
 | `commands.baseline` | built-in capability baseline (on by default) | same |
 | `noRead` | read restrictions: file-name / full-path / directory-wide forms, `deny` / `ask` | [guide §3](docs/guides/permission-rules.en.md) |
+
+> **Per-session authorized directories**: the session header's authorization panel
+> lets each session add directories of its own (merged with the global `allowedDirs`,
+> visible only to that session). See
+> [guide §1, "Per-session authorized directories"](docs/guides/permission-rules.en.md).
 
 Full semantics (the three-layer decision flow, hard tracks, Auto review delegation,
 decision trail, scenario examples, troubleshooting) live in the

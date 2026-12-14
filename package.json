@@ -35,9 +35,10 @@
     "test:read-gate": "node test/verify-read-restriction.mjs",
     "test:client": "node test/verify-client-editor.mjs",
     "test:seatbelt": "node test/verify-seatbelt.mjs",
+    "test:session-dirs": "node test/verify-session-dirs.mjs",
     "typecheck": "tsc --noEmit",
     "build:client": "tsc -p tsconfig.build.json && tsdown",
-    "prepublishOnly": "npm test && npm run test:command-gate && npm run test:approval-gate && npm run test:matrix && npm run test:read-gate && npm run test:client && npm run test:dry-mount"
+    "prepublishOnly": "npm test && npm run test:command-gate && npm run test:approval-gate && npm run test:matrix && npm run test:read-gate && npm run test:client && npm run test:session-dirs && npm run test:dry-mount"
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "~4.0.4",

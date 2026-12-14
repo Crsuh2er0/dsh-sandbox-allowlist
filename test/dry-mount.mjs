@@ -249,10 +249,10 @@ console.log('write outside trusted root: DENIED as expected')
 
 try { if (existsSync(inside.displayPath)) unlinkSync(inside.displayPath) } catch { /* best effort */ }
 
-// 3b. 非 win32 平台门（L3-03）：状态路由完全不注册——路由不在，客户端就没有
-//     入口信号（「Windows 才有入口」契约的 host 半边）。win32 机器上此块按
-//     条件跳过（不得删除，保证跨平台机器上套件仍验证该契约）；win32 的正向
-//     注册形状断言在第 5 节。
+// 3b. 平台门（L3-03）：会话目录路由跨平台注册（配置态，非 ACE 态），
+//     清单路由（state/revoke/restore/grant）在非 win32 以 platform-unsupported
+//     信封拒绝。win32 机器上此块按条件跳过（不得删除，保证跨平台机器上套件
+//     仍验证该契约）；win32 的正向注册形状断言在第 5 节。
 if (process.platform !== 'win32') {
   const freshL = new Context()
   freshL.provide('sessionProjections', { register() {}, stateOf: () => undefined })
@@ -264,26 +264,47 @@ if (process.platform !== 'win32') {
     mode: 'workspace-write', workspaceRoot: mktemp('dsh-drymount-ws-l-'), allowedDirs: [], expandTtlMs: 0,
   })
   await fiberL
-  await new Promise((resolve) => setTimeout(resolve, 20)) // ctx.inject 回调窗口（此平台不会来）
-  assert.equal(capturedL.route, null, 'a non-win32 host registers no state route (no client entry signal)')
+  await new Promise((resolve) => setTimeout(resolve, 20)) // ctx.inject 回调窗口
+  assert.ok(capturedL.route, 'a non-win32 host registers the session-dirs route (cross-platform config state)')
+  assert.equal(capturedL.route.path, '/sandbox-allowlist/api', 'the session-dirs route shares the API prefix')
+  const apiL = createApiHandler(freshL.sandboxPolicy)
+  const manifestRead = await apiL('state', {})
+  assert.equal(manifestRead.ok, false, 'the manifest half refuses off win32')
+  assert.equal(manifestRead.error.code, 'platform-unsupported', 'the refusal names the platform gate')
+  const sessionView = await apiL('session-dirs', { sessionId: 'dry-mount-l' })
+  assert.equal(sessionView.ok, true, 'the session-dirs view is served off win32')
   await fiberL.dispose()
-  console.log('3b. non-win32: state routes correctly absent')
+  console.log('3b. non-win32: session-dirs routes registered, manifest half gated')
 }
 
 // 3c. L3-03 补充：平台门在任何平台都可真实执行——本块临时伪装 platform 跑一次
 //     applyStateRoutes 后同步还原（同步代码 + finally 还原，不影响前后任何断言）。
-//     win32 机器上 3b 按条件跳过，本块保证「非 win32 不注册」契约不再只是跳过态。
+//     新契约：路由注册本身跨平台（会话目录半边），平台门移入处理器（清单半边
+//     在非 win32 以 platform-unsupported 信封拒绝）。win32 机器上 3b 按条件
+//     跳过，本块保证该契约不再只是跳过态。
 {
   const realPlatform = process.platform
   Object.defineProperty(process, 'platform', { value: 'linux' })
   try {
     let injectCalled = false
-    applyStateRoutes({ inject() { injectCalled = true } }, { _warn() {} })
-    assert.equal(injectCalled, false, 'a non-win32 platform never reaches route registration')
+    applyStateRoutes(
+      { inject() { injectCalled = true; return { effect: (fn) => fn() } } },
+      { _warn() {} },
+    )
+    assert.equal(injectCalled, true, 'the route registration itself is cross-platform')
+    // 清单半边的平台门在处理器内：伪造一次调用验证信封。
+    const fakePolicy = {
+      sessionDirsView: () => ({ sessionId: '', dirs: [] }),
+      setSessionDirs: () => ({ ok: false, error: 'nope' }),
+    }
+    const apiFake = createApiHandler(fakePolicy)
+    const manifestRead = await apiFake('state', {})
+    assert.equal(manifestRead.ok, false, 'the manifest half refuses off win32')
+    assert.equal(manifestRead.error.code, 'platform-unsupported', 'the refusal names the platform gate')
   } finally {
     Object.defineProperty(process, 'platform', { value: realPlatform })
   }
-  console.log('3c. state-route platform gate holds (temporary platform fake)')
+  console.log('3c. state-route platform gate moved into the handler (temporary platform fake)')
 }
 
 // 4. v2 manifest accounting suite (win32: materialization is win32-only).

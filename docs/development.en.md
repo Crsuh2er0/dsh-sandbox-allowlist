@@ -15,6 +15,7 @@ npm run test:approval-gate   # end-to-end escalation approval gate (capability b
 npm run test:matrix          # adversarial regression matrix (sandbox phase × escalation phase, dual-column assertions)
 npm run test:read-gate       # end-to-end noRead restriction (policy mount + fs enforcement layer + pre-execute deny/ask)
 npm run test:client          # settings-page client bundle render assertions (anti-drift markers + i18n dictionary assertions)
+npm run test:session-dirs    # per-session authorized directories end-to-end validation (sidecar contract, resolve merge, ACL accounting, state API, command gate context)
 npm run test:dry-mount       # dry mount (end-to-end validation on a temporary cordis context)
 npm run test:seatbelt        # macOS integration: real sandbox-exec validates trusted-root write / out-of-bounds deny / read-only deny (auto-skips elsewhere)
 npm run test:patch           # patch composition pre-check (requires DSH_INSTALL_ANCHOR first, see below)

@@ -1280,8 +1280,10 @@ function makeProviderPlatformNotice(t: Translate) {
 const STATE_API = '/sandbox-allowlist/api'
 
 /**
- * 入口探测：状态路由可达 ⇒ 平台有账可查（win32），会话入口才注册。
- * host 半件在非 win32 不注册路由，因此「路由存在」本身就是平台信号。
+ * 入口探测：会话目录路由可达 ⇒ 本插件的会话入口才注册。该路由跨平台
+ * （会话目录是配置态，非 ACE 态），因此入口在所有平台都可能出现；清单
+ * 半边（state 视图）在非 win32 由服务端以 platform-unsupported 信封拒绝，
+ * 面板对此降级为「仅 Windows 提供」说明，会话目录卡片照常可用。
  * 带重试（约 12s 窗口）：页面先刷新、插件后重载的版本差窗口里路由短暂
  * 404，重试让入口在服务端半件就绪后自动出现，而不是把入口掐死。
  */
@@ -1300,7 +1302,7 @@ function probeStateSupported(): Promise<boolean> {
       resolve(value)
     }
     const attempt = (controller: AbortController) => {
-      fetch(`${STATE_API}/state`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}', signal: controller.signal })
+      fetch(`${STATE_API}/session-dirs`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}', signal: controller.signal })
         .then(async (response) => {
           if (!response.ok) throw new Error(`HTTP ${response.status}`)
           const envelope = (await response.json()) as any
@@ -1425,6 +1427,195 @@ function localTimeText(value: string): string {
 }
 
 /**
+ * 本会话授权目录卡片（会话区面板内的编辑区）。
+ *
+ * 与设置页「授权目录」卡片同款的行编辑交互，但数据来自会话目录状态
+ * API（跨平台）而非配置表单：视图 = 本会话的目录列表 + 合并统计，
+ * 保存 = session-dirs-set（服务端归一化 + 落盘 + 触发对账）。会话 id
+ * 由槽位 props 提供（面板已从 standardProps 读出），保存时连同
+ * sessionCwd 一起发送，让服务端把授权记账挂到本会话的工作区根下。
+ */
+export function makeSessionDirsCard(t: Translate, sessionId: string, sessionCwd: string) {
+  return function SessionDirsCard() {
+    const [view, setView] = useState<any>(null)
+    const [rows, setRows] = useState<{ id: number; value: string }[]>([])
+    const [saving, setSaving] = useState(false)
+    const [error, setError] = useState<string | null>(null)
+    const [invalid, setInvalid] = useState<Record<number, boolean>>({})
+    const nextIdRef = useRef(1)
+    const dirtyRef = useRef(false)
+
+    const toRows = (list: unknown) =>
+      (Array.isArray(list) ? list : []).map((value) => ({ id: nextIdRef.current++, value: String(value) }))
+
+    const load = () => {
+      setError(null)
+      postStateAction('session-dirs', sessionId ? { sessionId, sessionCwd } : {})
+        .then((value: any) => {
+          setView(value)
+          if (!dirtyRef.current) setRows(toRows(value && value.dirs))
+        })
+        .catch((cause: unknown) => {
+          const message = cause instanceof Error ? cause.message : String(cause)
+          setError(t('sessionDirs.loadFailed', { message }))
+        })
+    }
+
+    useEffect(() => { load() }, [])
+
+    const setRow = (index: number, value: string) => {
+      setError(null)
+      dirtyRef.current = true
+      setInvalid((previous) => {
+        if (!Object.prototype.hasOwnProperty.call(previous, index)) return previous
+        const next: Record<number, boolean> = {}
+        for (const key of Object.keys(previous)) {
+          if (Number(key) !== index) next[Number(key)] = previous[Number(key)]
+        }
+        return next
+      })
+      setRows((previous) =>
+        previous.map((row, i) => (i === index ? { ...row, value } : row)))
+    }
+
+    const addRow = () => {
+      setError(null)
+      dirtyRef.current = true
+      setRows((previous) => previous.concat([{ id: nextIdRef.current++, value: '' }]))
+    }
+
+    const removeRow = (index: number) => {
+      setError(null)
+      dirtyRef.current = true
+      setInvalid((previous) => {
+        const next: Record<number, boolean> = {}
+        for (const key of Object.keys(previous)) {
+          const i = Number(key)
+          if (i === index) continue
+          next[i > index ? i - 1 : i] = previous[i]
+        }
+        return next
+      })
+      setRows((previous) => previous.filter((_, i) => i !== index))
+    }
+
+    const save = () => {
+      setError(null)
+      const values: string[] = []
+      const problems: { index: number; message: string }[] = []
+      rows.forEach((row, index) => {
+        const value = String(row.value || '').trim()
+        if (value.length === 0) return
+        const issue = validateDirPattern(value)
+        if (issue !== null) {
+          problems.push({ index, message: t(issue.key, issue.params ?? {}) })
+        } else {
+          values.push(value)
+        }
+      })
+      if (problems.length > 0) {
+        const flags: Record<number, boolean> = {}
+        problems.forEach((p) => { flags[p.index] = true })
+        setInvalid(flags)
+        setError(t('error.validate', { message: problems[0].message })
+          + (problems.length > 1 ? t('error.validateMore', { count: problems.length - 1 }) : ''))
+        return
+      }
+      setSaving(true)
+      postStateAction('session-dirs-set', { sessionId, dirs: values, sessionCwd })
+        .then((value: any) => {
+          setView(value)
+          setRows(toRows(value && value.dirs))
+          dirtyRef.current = false
+          setInvalid({})
+          setError(null)
+        })
+        .catch((cause: unknown) => {
+          const message = cause instanceof Error ? cause.message : String(cause)
+          setError(t('sessionDirs.saveFailed', { message }))
+        })
+        .finally(() => setSaving(false))
+    }
+
+    const savedCount = Array.isArray(view && view.dirs) ? view.dirs.length : 0
+    const pendingCount = (() => {
+      let count = 0
+      const len = Math.max(rows.length, savedCount)
+      for (let i = 0; i < len; i += 1) {
+        const rowValue = i < rows.length ? String(rows[i].value || '').trim() : ''
+        const compared = i < savedCount ? String((view.dirs as string[])[i] || '').trim() : ''
+        if (rowValue !== compared) count += 1
+      }
+      return count
+    })()
+    const countText = t('sessionDirs.count', { count: savedCount })
+    const mergedText = countText + (pendingCount > 0 ? t('sessionDirs.countPending', { count: pendingCount }) : '')
+    const mergedCount = Number.isFinite(view && view.mergedCount) ? view.mergedCount : null
+
+    const dirRows = rows.map((row, index) => (
+      <div key={row.id} className="sabx-dir-row">
+        <span className="sabx-dir-icon" aria-hidden>📁</span>
+        <input
+          className={'sabx-input sabx-mono' + (invalid[index] ? ' is-invalid' : '')}
+          type="text"
+          spellCheck={false}
+          value={row.value}
+          aria-label={t('sessionDirs.rowAria', { index: index + 1 })}
+          placeholder={t('sessionDirs.placeholder')}
+          onChange={(event) => setRow(index, event.target.value)}
+        />
+        <button
+          className="sabx-icon-btn"
+          type="button"
+          aria-label={t('sessionDirs.delete')}
+          title={t('sessionDirs.deleteTitle')}
+          onClick={() => removeRow(index)}
+        >
+          {createXIcon()}
+        </button>
+      </div>
+    ))
+    if (dirRows.length === 0) {
+      dirRows.push(<div key="empty" className="sabx-empty">{t('sessionDirs.empty')}</div>)
+    }
+
+    return (
+      <div className="sabx-session-dirs">
+        <div className="sabx-field">
+          <div className="sabx-field-head">
+            <span className="sabx-field-label">{t('sessionDirs.fieldLabel')}</span>
+            <span className="sabx-count">{mergedText}</span>
+          </div>
+          <p
+            className="sabx-field-hint"
+            dangerouslySetInnerHTML={{
+              __html: t('sessionDirs.hint').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'),
+            }}
+          />
+          <div className="sabx-dir-list">{dirRows}</div>
+          <button className="sabx-add-row" type="button" disabled={saving} onClick={addRow}>
+            <span aria-hidden>＋</span> {t('sessionDirs.add')}
+          </button>
+          {mergedCount !== null && !error
+            ? <p className="sabx-dir-hint-inline">{t('sessionDirs.merged', { count: mergedCount })}</p>
+            : null}
+          {error !== null ? <p className="sabx-field-invalid" role="alert">{error}</p> : null}
+          <button
+            className="sabx-btn sabx-btn-primary"
+            type="button"
+            disabled={saving || pendingCount === 0}
+            onClick={save}
+          >
+            {saving ? t('status.busy') : t('sessionDirs.save')}
+          </button>
+        </div>
+      </div>
+    )
+  }
+}
+
+
+/**
  * 面板组件工厂（闭包式 hooks 组件，语义同设置卡片：不依赖 slots 的 props
  * 转换契约）。打开时拉一次视图 + 手动刷新按钮，不建推送。
  * props 按宿主契约读取（conversation.session.header.utilities 的
@@ -1491,8 +1682,23 @@ export function makeStatePanel(t: Translate) {
       const current = next ? next.current : null
       setWs(sessionMatched && typeof current === 'string' && Object.prototype.hasOwnProperty.call(pool, current) ? current : '')
     }
+    // 会话目录视图（跨平台半边）：与清单视图分开管理，互不牵连——
+    // 非 win32 上清单半边返回 platform-unsupported，会话目录卡片照常可用。
+    const [sessionDirs, setSessionDirs] = useState<{ loading: boolean; error: string | null; view: any }>({ loading: false, error: null, view: null })
+    const loadSessionDirs = () => {
+      setSessionDirs((previous) => ({ loading: true, error: null, view: previous.view }))
+      return postStateAction('session-dirs', sessionId !== '' ? { sessionId, sessionCwd } : {})
+        .then((value: any) => { setSessionDirs({ loading: false, error: null, view: value }) })
+        .catch((cause: unknown) => {
+          const message = cause instanceof Error ? cause.message : String(cause)
+          setSessionDirs({ loading: false, error: t('sessionDirs.loadFailed', { message }), view: null })
+        })
+    }
+    // 会话目录卡片组件（闭包捕获本面板的 sessionId / sessionCwd / 词典）。
+    const SessionDirsCard = makeSessionDirsCard(t, sessionId, sessionCwd)
     const load = async () => {
       setData((previous) => ({ loading: true, error: null, view: previous.view }))
+      void loadSessionDirs()
       try {
         const sentCwd = sessionCwd !== ''
         const next = await postStateAction('state', sentCwd ? { sessionCwd } : {})
@@ -1714,7 +1920,15 @@ export function makeStatePanel(t: Translate) {
                 </button>
               ))}
             </div>
+            {/* 本会话授权目录卡片（跨平台半边）：在清单表格之上，与其失败状态
+                互不牵连。会话 id 缺省时卡片仍渲染（空列表 + 保存禁用），
+                用户能看到「本会话无独立目录」这一事实而不是空白。 */}
+            <div className="sabx-panel-session-dirs">
+              <SessionDirsCard />
+            </div>
             {data.error !== null ? <p className="sabx-panel-error" role="alert">{data.error}</p> : null}
+            {sessionDirs.error !== null && sessionDirs.view === null
+              ? <p className="sabx-panel-error" role="alert">{sessionDirs.error}</p> : null}
             <div className="sabx-panel-scroll">
               <table className="sabx-panel-table">
                 <colgroup>

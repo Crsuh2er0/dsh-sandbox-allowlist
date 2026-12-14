@@ -170,6 +170,26 @@ export const zh = {
   'status.actionFailed': '操作失败：{message}',
   'status.none': '—',
   'status.footnote': '失败与撤销失败都会自动重试；修复目录 ACL 后，可点「重试授权」立即重试。',
+
+  // ── 本会话授权目录卡片（会话区面板） ────────────────────────────────────────
+  'sessionDirs.title': '本会话授权目录',
+  'sessionDirs.desc': '仅对当前会话追加的授权目录，与全局授权目录合并后一起放行；其他会话看不到这里的条目。',
+  'sessionDirs.hint': '语法与全局授权目录相同：支持 D:\\Shared\\**（子树）、D:\\Data\\*（一级子目录）等通配符。保存后对本会话立即生效。',
+  'sessionDirs.fieldLabel': '本会话追加的授权目录',
+  'sessionDirs.empty': '本会话尚未单独授权目录，当前仅使用全局清单。',
+  'sessionDirs.placeholder': 'D:\\Shared\\Tools',
+  'sessionDirs.rowAria': '本会话授权目录 {index}',
+  'sessionDirs.add': '添加目录',
+  'sessionDirs.delete': '删除',
+  'sessionDirs.deleteTitle': '删除该目录',
+  'sessionDirs.save': '保存本会话目录',
+  'sessionDirs.count': '{count} 个目录',
+  'sessionDirs.countPending': ' · {count} 处未保存',
+  'sessionDirs.merged': '与全局清单合并后共 {count} 个目录对本会话生效',
+  'sessionDirs.saved': '已保存',
+  'sessionDirs.saveFailed': '保存失败：{message}',
+  'sessionDirs.loadFailed': '载入失败：{message}',
+  'sessionDirs.winOnlyNote': '授权清单（ACE 记账）仅在 Windows 提供；本会话目录在所有平台均可配置。',
 }
 
 /**
@@ -327,6 +347,26 @@ export const en = {
   'status.actionFailed': 'The operation failed: {message}',
   'status.none': '—',
   'status.footnote': 'Failed grants and failed revocations retry automatically; after repairing the directory ACL, click "Retry grant" to retry immediately.',
+
+  // ── Per-session authorized directories card (session panel) ──────────────
+  'sessionDirs.title': 'Session authorized directories',
+  'sessionDirs.desc': 'Authorized directories added for this session only; they merge with the global list for this session, and other sessions never see them.',
+  'sessionDirs.hint': 'Same syntax as the global authorized directories: wildcards such as D:\\Shared\\** (subtree) or D:\\Data\\* (one level of subdirectories). Saving takes effect for this session immediately.',
+  'sessionDirs.fieldLabel': 'Authorized directories added for this session',
+  'sessionDirs.empty': 'This session has no directories of its own yet; only the global list applies.',
+  'sessionDirs.placeholder': 'D:\\Shared\\Tools',
+  'sessionDirs.rowAria': 'Session authorized directory {index}',
+  'sessionDirs.add': 'Add directory',
+  'sessionDirs.delete': 'Delete',
+  'sessionDirs.deleteTitle': 'Delete this directory',
+  'sessionDirs.save': 'Save session directories',
+  'sessionDirs.count': '{count} directories',
+  'sessionDirs.countPending': ' · {count} unsaved',
+  'sessionDirs.merged': 'Merged with the global list, {count} directories are effective for this session',
+  'sessionDirs.saved': 'Saved',
+  'sessionDirs.saveFailed': 'Save failed: {message}',
+  'sessionDirs.loadFailed': 'Failed to load: {message}',
+  'sessionDirs.winOnlyNote': 'The authorization manifest (ACE accounting) is served on Windows only; session directories can be configured on every platform.',
 }
 
 /** Every key the namespace serves; `en` is checked complete against it. */

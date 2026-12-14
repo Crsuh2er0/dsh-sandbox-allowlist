@@ -85,6 +85,44 @@ sandbox-allowlist:
      - 'D:\Notes\MyVault\**'
    ```
 
+### Per-session authorized directories (configured per session)
+
+The global `allowedDirs` list applies to every session. When you want **one
+session** to additionally authorize directories that other sessions never see,
+use the per-session layer: open the session header's authorization panel (the
+icon entry) and edit the **session authorized directories** card — add entries
+and save.
+
+- **Merge semantics**: the session's directories and the global `allowedDirs`
+  are unioned for the current session; other sessions see only the global list,
+  and this session's entries stay invisible to them.
+- **Same syntax as the global list**: wildcards are supported (`D:\Shared\**`,
+  `D:\Data\*`, ...); directories must already exist and be owned by the current
+  user; validation matches the global card (invalid entries are flagged red
+  before saving).
+- **Enforcement scope**: identical to the global list — Windows materializes the
+  write ACE (accounted under the session's workspace root, reclaimed on
+  revocation), Linux appends bwrap `--bind`, macOS appends Seatbelt `allow`
+  entries; the write/edit fence and the command gate's "in scope" judgement
+  both read the merged set.
+- **Storage**: `$DSH_HOME/sandbox-allowlist-session-dirs.json` (a sidecar next
+  to the grants manifest, keyed by session id). It is not Config: the settings
+  page owns the global list, the session panel owns the session list, and the
+  two never override each other.
+- **Model visibility**: the authorization context the model receives renders
+  the CURRENT session's merged result, and the count is what actually applies
+  to this session (revoked directories are excluded).
+- **Cross-platform**: session directory configuration works on every platform;
+  the authorization manifest (ACE accounting view) is served on Windows only,
+  and on other platforms the panel shows a note while the session card keeps
+  working.
+
+> Scenario: an integration-test session needs temporary writes under a logs
+> directory (example placeholder path — replace it with your real directory)
+> `D:\Shared\Logs`, without granting them to other sessions — add
+> `D:\Shared\Logs` in that session's panel and save; other sessions never
+> inherit the grant.
+
 ---
 
 ## 2. Command rules (commands) — skipping / requiring / blocking approval

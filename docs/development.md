@@ -14,6 +14,7 @@ npm run test:approval-gate   # 端到端验证升级审批门（能力基线 / a
 npm run test:matrix          # 对抗回归矩阵（沙箱相位 × 升级相位双列断言）
 npm run test:read-gate       # 端到端验证 noRead 禁读（policy 挂载 + fs 强制层 + pre-execute deny/ask）
 npm run test:client          # 设置页客户端 bundle 渲染断言（含防漂移标记与 i18n 词典断言）
+npm run test:session-dirs    # 会话级授权目录端到端验证（侧车契约、resolve 合并、ACL 记账、状态 API、命令门上下文）
 npm run test:dry-mount       # 干挂载（临时 cordis 上下文端到端验证）
 npm run test:seatbelt        # macOS 真机集成：真实 sandbox-exec 校验授权目录可写 / 越界写被拦 / read-only 拒绝（非 macOS 自动跳过）
 npm run test:patch           # 补丁组合预检（需先设 DSH_INSTALL_ANCHOR，见下）

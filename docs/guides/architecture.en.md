@@ -10,7 +10,18 @@
 ## How it works
 
 What the DSH sandbox may write = an allow-list. This plugin **appends the authorized
-directories** to that list:
+directories** to that list, in two layers:
+
+- **Global layer**: the `allowedDirs` patterns configured in the settings page,
+  effective for every session;
+- **Per-session layer**: the directories each session configures in its own
+  session panel (the "session authorized directories" card), effective for that
+  session only. Resolution unions the two layers: a session's authorized set =
+  global patterns ∪ its own directories, and other sessions never see its
+  entries. The session layer is stored in `$DSH_HOME/sandbox-allowlist-session-dirs.json`
+  (a sidecar keyed by session id, next to the grants manifest); on Windows its
+  ACEs are accounted under the session's workspace root and reclaimed on
+  revocation.
 
 - **Windows**: the sandbox uses the workspace write SID's Write ACE as its allow-list.
   The plugin materializes that SID's **inherited write ACE** (`(OI)(CI)(W,D,DC)`) on

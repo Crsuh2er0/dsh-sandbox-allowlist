@@ -8,6 +8,7 @@ DSH（DeepSeek Harness）沙箱扩展插件：在官方沙箱之上增加三类�
 | 规则 | 解决什么问题 | 一句话 |
 |---|---|---|
 | **沙箱授权目录** `allowedDirs` | 代理要写工作区之外 | 受信目录整棵可写，无需审批、无需关沙箱 |
+| **会话授权目录**（会话面板） | 只想给某个会话额外放行 | 每会话单独配置，与全局清单合并，其他会话不可见 |
 | **命令放行** `commands` | 命令审批太烦或太松 | 按命令模式 allow / ask / deny，复合命令逐段判定 |
 | **禁读规则** `noRead` | 不想被模型读到 | 按文件名/路径 deny 硬拦，或 ask 审批后放行 |
 
@@ -69,6 +70,10 @@ dsh plugin --profile web add /tmp/pkg/dsh-sandbox-allowlist-*.tgz
 | `commands.escalation` | 沙箱升级自动放行（实验性）：`capability`（默认）/ `never` | 同上 |
 | `commands.baseline` | 内置能力基线（默认开） | 同上 |
 | `noRead` | 禁读规则：文件名 / 完整路径 / 目录级三种形态，`deny` / `ask` | [指南 §3](docs/guides/permission-rules.md) |
+
+> **会话级授权目录**：在会话头部的「授权状态」面板中可为本会话单独追加授权
+> 目录（与全局 `allowedDirs` 合并生效，仅本会话可见），详见
+> [指南 §1「会话级授权目录」](docs/guides/permission-rules.md)。
 
 完整语义（判定流程三层、硬约束、Auto review 委让、决策轨迹、场景示例、排障
 速查）见 **[权限规则指南](docs/guides/permission-rules.md)**。

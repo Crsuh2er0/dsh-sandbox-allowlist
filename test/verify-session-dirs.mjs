@@ -1,0 +1,297 @@
+/**
+ * Per-session authorized directories — verification suite.
+ *
+ * Covers the new per-session layer end-to-end against the real policy
+ * service mounted in a scratch cordis context (the same mounting the loader
+ * performs):
+ *
+ *   1. session-dirs.mjs pure contract: tolerant load, atomic save, normalization
+ *      (trim/drop/dedupe/cap), session-id validation, workspace-root merge.
+ *   2. resolve() merges the session's directories into extraRoots; the global
+ *      list and the session layer never drift; a session without directories
+ *      resolves exactly like the instance-root resolution.
+ *   3. ACL side: on win32 the session's directories materialize under the
+ *      session's workspace root, the reconcile accounts them, and the audit
+ *      mirror (_patternRoots) covers them per workspace.
+ *   4. The state API: session-dirs view, session-dirs-set (normalize + persist
+ *      + reconcile kick), payload validation, and the platform gate that keeps
+ *      the manifest half win32-only while the session-dirs half serves every
+ *      platform.
+ *   5. The command gate context resolves the session's own root set (workspace
+ *      root + merged roots) so commands writing into session-only directories
+ *      stay in scope.
+ *
+ * Run from this directory:
+ *   node verify-session-dirs.mjs
+ */
+
+import assert from 'node:assert/strict'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { Context } from '@deepseek-ai/cordis'
+import PolicyPlugin from '../lib/policy.mjs'
+import { applyStateRoutes, createApiHandler } from '../lib/state-routes.mjs'
+import {
+  SESSION_DIRS_FILE_NAME,
+  isValidSessionId,
+  sessionDirsPath,
+  loadSessionDirs,
+  saveSessionDirs,
+  getSessionDirs,
+  setSessionDirs as storeSessionDirs,
+  sessionDirsForWorkspace,
+  removeSessionRecord,
+} from '../lib/session-dirs.mjs'
+
+const created = []
+process.on('exit', () => {
+  try { rmSync(process.env.DSH_HOME, { recursive: true, force: true }) } catch { /* best effort */ }
+  for (const dir of created) { try { rmSync(dir, { recursive: true, force: true }) } catch { /* best effort */ } }
+})
+
+const canon = (p) => {
+  try { return realpathSync.native(p) } catch { return p }
+}
+const mktemp = (prefix) => {
+  const dir = canon(mkdtempSync(join(tmpdir(), prefix)))
+  created.push(dir)
+  return dir
+}
+
+// ───────────────────────────────────────────────────────────────────────────
+// 1. session-dirs.mjs pure contract
+// ───────────────────────────────────────────────────────────────────────────
+
+console.log('1. session-dirs sidecar contract')
+
+assert.equal(isValidSessionId('sess-abc_1'), true, 'a conservative session id passes')
+assert.equal(isValidSessionId(''), false, 'an empty session id is rejected')
+assert.equal(isValidSessionId('a/b'), false, 'a path-like session id is rejected')
+assert.equal(isValidSessionId('a\\b'), false, 'a backslash-bearing session id is rejected')
+assert.equal(isValidSessionId(null), false, 'a non-string session id is rejected')
+
+// Tolerant load: missing file → empty structure; corrupt file → empty structure.
+const sidecarDir = mktemp('dsh-session-dirs-')
+const sidecarFile = join(sidecarDir, SESSION_DIRS_FILE_NAME)
+assert.equal(loadSessionDirs(sidecarFile).sessions && Object.keys(loadSessionDirs(sidecarFile).sessions).length, 0, 'a missing sidecar loads as empty')
+
+{
+  writeFileSync(sidecarFile, '{not json', 'utf8')
+  const loaded = loadSessionDirs(sidecarFile)
+  assert.ok(loaded && loaded.sessions, 'a corrupt sidecar self-heals into an empty structure')
+  assert.equal(Object.keys(loaded.sessions).length, 0, 'a corrupt sidecar carries no sessions')
+}
+
+// Normalization: trim, drop blanks/non-strings, dedupe by comparable path, cap.
+{
+  const data = loadSessionDirs(sidecarFile)
+  const record = storeSessionDirs(data, 'sess-demo', [
+    '  D:\\Shared\\Tools  ',
+    '',
+    42,
+    'd:/shared/tools', // same directory, different spelling — deduped on Windows
+    'D:\\Archive\\202?',
+  ], 'C:\\repo')
+  assert.equal(record.dirs.length, process.platform === 'win32' ? 2 : 3, 'normalization trims, drops and dedupes')
+  assert.equal(record.workspaceRoot, 'C:\\repo', 'the workspace root hint is stored')
+  assert.equal(typeof record.updatedAt, 'string', 'the record carries an updatedAt')
+  // Persist + reload round-trip.
+  saveSessionDirs(sidecarFile, data)
+  const reloaded = loadSessionDirs(sidecarFile)
+  assert.deepEqual(getSessionDirs(reloaded, 'sess-demo'), record.dirs, 'the sidecar round-trips the stored list')
+  assert.equal(getSessionDirs(reloaded, 'sess-demo').length > 0, true, 'the stored list is non-empty')
+  // An absent workspaceRoot hint keeps the previous mapping.
+  const kept = storeSessionDirs(reloaded, 'sess-demo', ['D:\\Shared\\Tools'], undefined)
+  assert.equal(kept.workspaceRoot, 'C:\\repo', 'an absent hint keeps the stored workspace root')
+  // Invalid session ids throw.
+  assert.throws(() => storeSessionDirs(reloaded, 'bad/id', []), /invalid session id/, 'an invalid session id is rejected')
+  assert.throws(() => storeSessionDirs(reloaded, 'sess-demo', 'not-an-array'), /array/, 'a non-array dirs payload is rejected')
+  // A cap guards abuse.
+  const many = Array.from({ length: 300 }, (_, i) => `D:\\Cap\\dir${i}`)
+  const capped = storeSessionDirs(reloaded, 'sess-cap', many, null)
+  assert.ok(capped.dirs.length <= 200, 'the per-session list is capped')
+}
+
+// sessionDirsForWorkspace: only sessions recorded against the root contribute.
+{
+  const data = loadSessionDirs(sidecarFile)
+  storeSessionDirs(data, 'sess-a', ['D:\\A'], 'C:\\ws-a')
+  storeSessionDirs(data, 'sess-b', ['D:\\B'], 'C:\\ws-b')
+  const forA = sessionDirsForWorkspace(data, 'C:\\ws-a')
+  assert.deepEqual(forA, ['D:\\A'], 'only the sessions of this workspace contribute')
+  assert.deepEqual(sessionDirsForWorkspace(data, 'C:\\nope'), [], 'an unknown workspace collects nothing')
+  // removeSessionRecord cleans up.
+  assert.equal(removeSessionRecord(data, 'sess-a'), true, 'removal reports success')
+  assert.equal(removeSessionRecord(data, 'sess-a'), false, 'removing twice reports failure')
+}
+
+// ───────────────────────────────────────────────────────────────────────────
+// 2-5. policy service: resolve merge, ACL accounting, state API, command context
+// ───────────────────────────────────────────────────────────────────────────
+
+console.log('2. policy resolve merges per-session directories')
+
+const home = mktemp('dsh-session-dirs-home-')
+process.env.DSH_HOME = home
+const wsA = mktemp('dsh-session-dirs-ws-a-')
+const wsB = mktemp('dsh-session-dirs-ws-b-')
+const sessionDirA = mktemp('dsh-session-dirs-dir-a-')
+const sessionDirB = mktemp('dsh-session-dirs-dir-b-')
+const globalDir = mktemp('dsh-session-dirs-global-')
+
+const ctx = new Context()
+ctx.provide('sessionProjections', { register() { return { stateOf: () => undefined } }, stateOf: () => undefined })
+ctx.provide('systemPrompt', { context() { return () => {} } })
+ctx.provide('fileUploads', { registerAgentResolver() {} })
+let routeSpec = null
+ctx.provide('webServer', { register(spec) { routeSpec = spec; return () => {} } })
+
+const fiber = ctx.plugin(PolicyPlugin, {
+  mode: 'workspace-write',
+  workspaceRoot: wsA,
+  allowedDirs: [globalDir],
+  expandTtlMs: 0,
+})
+await fiber
+const policy = ctx.sandboxPolicy
+
+// The session's directories are saved through the policy's own save path
+// (the same path the state API uses).
+const saveA = policy.setSessionDirs('sess-a', [sessionDirA], wsA)
+assert.equal(saveA.ok, true, 'setSessionDirs succeeds for a valid session')
+assert.deepEqual(saveA.view.dirs, [sessionDirA], 'the view carries the saved list')
+assert.equal(saveA.view.workspaceRoot, wsA, 'the view carries the workspace root')
+assert.equal(saveA.view.globalCount, 1, 'the view reports the global pattern count')
+assert.equal(saveA.view.mergedCount, 2, 'the view reports the merged root count (global + session)')
+assert.ok(existsSync(sessionDirsPath(home)), 'the sidecar file exists in the DSH home')
+
+// resolve() for the session merges the global list + the session's directories.
+// The stock base resolves the workspace root from the workingDirectory service
+// or the session's header cwd; this bare context has neither, so the session
+// stub carries the header (the production Session does).
+const sessionA = { id: 'sess-a', header: { cwd: wsA } }
+const resolvedA = policy.resolve({ session: sessionA })
+assert.equal(resolvedA.mode, 'workspace-write')
+assert.equal(resolvedA.workspaceRoot, wsA, 'the session resolves under its own workspace root')
+const rootsA = resolvedA.extraRoots ?? []
+assert.ok(rootsA.some((root) => canon(root).toLowerCase() === canon(globalDir).toLowerCase()), 'the global root rides the resolved policy')
+assert.ok(rootsA.some((root) => canon(root).toLowerCase() === canon(sessionDirA).toLowerCase()), 'the session root rides the resolved policy')
+
+// A different session resolves its own set: the first session's directories
+// do not leak into the second.
+const saveB = policy.setSessionDirs('sess-b', [sessionDirB], wsB)
+assert.equal(saveB.ok, true, 'a second session saves independently')
+const resolvedB = policy.resolve({ session: { id: 'sess-b', header: { cwd: wsB } } })
+const rootsB = resolvedB.extraRoots ?? []
+assert.ok(rootsB.some((root) => canon(root).toLowerCase() === canon(sessionDirB).toLowerCase()), 'the second session carries its own directory')
+assert.ok(!rootsB.some((root) => canon(root).toLowerCase() === canon(sessionDirA).toLowerCase()), 'the first session directory does not leak into the second')
+
+// A session without directories resolves like the instance root (global only).
+const resolvedNone = policy.resolve({ session: { id: 'sess-none', header: { cwd: wsA } } })
+const rootsNone = resolvedNone.extraRoots ?? []
+assert.ok(!rootsNone.some((root) => canon(root).toLowerCase() === canon(sessionDirA).toLowerCase()), 'a directory-less session gets no session directories')
+assert.ok(rootsNone.some((root) => canon(root).toLowerCase() === canon(globalDir).toLowerCase()), 'a directory-less session still gets the global list')
+
+// Invalid session ids never widen the boundary.
+const resolvedBad = policy.resolve({ session: { id: 'bad/id', header: { cwd: wsA } } })
+assert.ok(!(resolvedBad.extraRoots ?? []).some((root) => canon(root).toLowerCase() === canon(sessionDirA).toLowerCase()), 'an invalid session id contributes nothing')
+
+console.log('3. ACL accounting covers session directories per workspace')
+
+// The API handler is created once here (section 4 exercises it further);
+// section 3 needs the state view to check the panel's merged coverage.
+const api = createApiHandler(policy)
+
+if (process.platform === 'win32') {
+  // The session directories materialize ACEs under the session's workspace
+  // root; the manifest records them there. (fromPatterns in the FILE stays
+  // empty for newly granted roots — the panel view re-merges coverage from
+  // _patternRoots at read time, which the assertions below exercise.)
+  await policy._reconcileTail
+  const manifest = JSON.parse(readFileSync(policy._manifestFile, 'utf8'))
+  const recordA = manifest.workspaces[wsA]
+  assert.ok(recordA, 'the session workspace has a manifest record')
+  const grantedA = (recordA.roots || []).find((entry) => entry.path.toLowerCase() === canon(sessionDirA).toLowerCase())
+  assert.ok(grantedA, 'the session directory is materialized under its workspace record')
+  assert.equal(grantedA.status, 'granted', 'the materialized session directory is granted')
+  // The audit mirror covers the session directories for the workspace.
+  const mirror = policy._patternRoots(wsA)
+  const sessionMirror = mirror.find((entry) => entry.pattern === sessionDirA)
+  assert.ok(sessionMirror, 'the audit mirror covers the session directory')
+  assert.ok(sessionMirror.roots.some((root) => root.toLowerCase() === canon(sessionDirA).toLowerCase()), 'the mirror expands the session directory')
+  // The API view merges the coverage into the panel rows.
+  const viewEnvelopeA = await api('session-dirs', { sessionId: 'sess-a', sessionCwd: wsA })
+  const stateView = await api('state', { sessionCwd: wsA })
+  const stateSlice = stateView.value.workspaces[wsA]
+  const stateRow = (stateSlice.roots || []).find((entry) => entry.path.toLowerCase() === canon(sessionDirA).toLowerCase())
+  assert.ok(stateRow, 'the panel view carries the session directory row')
+  assert.ok((stateRow.fromPatterns || []).includes(sessionDirA), 'the panel view merges the session pattern into fromPatterns')
+  // A different workspace's mirror does not carry session A's directories.
+  const mirrorB = policy._patternRoots(wsB)
+  assert.ok(!mirrorB.some((entry) => entry.pattern === sessionDirA), 'the other workspace mirror does not carry session A directories')
+} else {
+  // Off win32 nothing materializes; the merge still drives the resolved roots.
+  const mirror = policy._patternRoots(wsA)
+  assert.ok(mirror.some((entry) => entry.pattern === sessionDirA), 'the audit mirror covers the session directory on every platform')
+}
+
+console.log('4. state API: session-dirs view/set + platform gate')
+
+assert.ok(routeSpec, 'the state route registered on every platform (session-dirs half)')
+assert.equal(routeSpec.path, '/sandbox-allowlist/api')
+
+const viewEnvelope = await api('session-dirs', { sessionId: 'sess-a', sessionCwd: wsA })
+assert.equal(viewEnvelope.ok, true, 'the session-dirs view returns an ok envelope')
+assert.equal(viewEnvelope.value.sessionId, 'sess-a', 'the view carries the requested session id')
+assert.deepEqual(viewEnvelope.value.dirs, [sessionDirA], 'the view carries the stored list')
+
+// An empty / malformed session id yields an empty view, not an error.
+const emptyView = await api('session-dirs', {})
+assert.equal(emptyView.ok, true, 'an absent session id yields an empty view, not an error')
+assert.deepEqual(emptyView.value.dirs, [], 'the empty view carries no directories')
+
+// Payload validation.
+const badSet = await api('session-dirs-set', { sessionId: '', dirs: [] })
+assert.equal(badSet.ok, false, 'an empty session id is rejected')
+assert.equal(badSet.error.code, 'bad-payload')
+const badDirs = await api('session-dirs-set', { sessionId: 'sess-a', dirs: 'nope' })
+assert.equal(badDirs.ok, false, 'a non-array dirs payload is rejected')
+assert.equal(badDirs.error.code, 'bad-payload')
+
+// A real save through the API: replace the list, the view refreshes.
+const setEnvelope = await api('session-dirs-set', { sessionId: 'sess-a', dirs: [sessionDirA, globalDir], sessionCwd: wsA })
+assert.equal(setEnvelope.ok, true, 'session-dirs-set succeeds')
+assert.deepEqual(setEnvelope.value.dirs, [sessionDirA, globalDir], 'the saved list is returned normalized')
+const afterSet = await api('session-dirs', { sessionId: 'sess-a' })
+assert.deepEqual(afterSet.value.dirs, [sessionDirA, globalDir], 'the view reflects the saved list')
+
+// The manifest half keeps its platform gate: off win32 it refuses, on win32
+// it serves (state view shape asserted in dry-mount section 5).
+if (process.platform !== 'win32') {
+  const manifestRead = await api('state', {})
+  assert.equal(manifestRead.ok, false, 'the manifest half refuses off win32')
+  assert.equal(manifestRead.error.code, 'platform-unsupported', 'the refusal names the platform gate')
+} else {
+  const manifestRead = await api('state', {})
+  assert.equal(manifestRead.ok, true, 'the manifest half serves on win32')
+}
+
+console.log('5. command gate context resolves the session root set')
+
+// _commandContext is the shared "in scope" root set for the command decision
+// engine. With a session it must carry the session workspace root + the
+// merged roots (global + session).
+const ctxA = policy._commandContext(sessionA)
+assert.ok(ctxA.roots.some((root) => canon(root).toLowerCase() === canon(wsA).toLowerCase()), 'the command context carries the session workspace root')
+assert.ok(ctxA.roots.some((root) => canon(root).toLowerCase() === canon(sessionDirA).toLowerCase()), 'the command context carries the session directory')
+assert.ok(ctxA.roots.some((root) => canon(root).toLowerCase() === canon(globalDir).toLowerCase()), 'the command context carries the global directory')
+assert.equal(ctxA.cwd, wsA, 'the command context cwd is the session workspace root')
+// Without a session it falls back to the instance root + global roots.
+const ctxNone = policy._commandContext()
+assert.ok(ctxNone.roots.some((root) => canon(root).toLowerCase() === canon(wsA).toLowerCase()), 'the instance-root context carries the instance workspace root')
+assert.ok(!ctxNone.roots.some((root) => canon(root).toLowerCase() === canon(sessionDirA).toLowerCase()), 'the instance-root context carries no session directories')
+
+await fiber.dispose()
+
+console.log('verify-session-dirs: all checks passed')
