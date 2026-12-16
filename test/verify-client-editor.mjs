@@ -894,8 +894,9 @@ for (const [label, configForms] of [
   )
 }
 
-// 入口按平台注册：host 半件不在非 win32 挂状态路由（探测 404 / 非 JSON）⇒
-// 会话入口完全不注册，其余槽位不受影响——这是「Windows 才有入口」的契约本体。
+// 入口按探测结果注册：探测 404 / 非 JSON ⇒ 会话入口不注册，其余槽位不受影响。
+// 非 win32 因会话目录路由跨平台可达仍会注册入口，只有清单半边降级为
+// platform-unsupported——探测失败才是入口不注册的原因。
 globalThis.fetch = async () => ({ ok: false, status: 404, json: async () => { throw new Error('not json') } })
 const linuxRegistered = []
 const linuxInjected = []
@@ -1006,13 +1007,16 @@ assert.ok(linuxRegistered.some((r) => r.spec.name === 'settings.section'), 'sett
 
 // The session-dirs card must render as a real element inside the panel (a
 // function component passed as a bare child would be skipped by React and the
-// card would silently never appear — M1 regression guard). Run last: opening
-// the panel mutates the shared hooks state of the panel component.
+// card would silently never appear — M1 regression guard). Run last: it reads
+// the panel's shared hooks state, so it opens the panel only if it is still
+// closed (earlier interaction blocks may have already opened it).
 {
   const openRoot = render({ type: panelType, props: sessionProps(SESSION_CWD) })
-  const icon = openRoot.children.find((el) => el && el.type === 'button' && el.props && el.props['aria-label'] === '查看沙箱授权状态')
-  icon.props.onClick()
-  await settle()
+  if (findByClass(openRoot, 'sabx-panel-overlay') === null) {
+    const icon = openRoot.children.find((el) => el && el.type === 'button' && el.props && el.props['aria-label'] === '查看沙箱授权状态')
+    icon.props.onClick()
+    await settle()
+  }
   const rendered = render({ type: panelType, props: sessionProps(SESSION_CWD) })
   const container = findByClass(rendered, 'sabx-panel-session-dirs')
   assert.ok(container, 'the panel renders the session-dirs container')

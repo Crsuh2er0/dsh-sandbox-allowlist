@@ -322,7 +322,7 @@ assert.ok(!ctxNone.roots.some((root) => canon(root).toLowerCase() === canon(sess
 // into applyCommandGate must forward the session from the pre-execute event.
 // (Direct _commandContext calls above bypass the closure; this dispatch proves
 // the wiring actually passes the session through.)
-{  
+{
   ctx.provide('tools', {})
   const captured = []
   const original = policy._commandContext

@@ -54,6 +54,7 @@ jobs:
           npm run test:read-gate
           npm run test:client
           npm run test:dry-mount
+          npm run test:session-dirs
 
       # 可选步骤：validate-patch 需要真实 dsh 安装锚点才能校验 cordis.patch 装载；
       # 在仓库 Settings → Secrets and variables → Actions 配置变量 DSH_INSTALL_ANCHOR
@@ -99,6 +100,7 @@ jobs:
           npm run test:read-gate
           npm run test:client
           npm run test:dry-mount
+          npm run test:session-dirs
 
       # 真机集成：真实启动 sandbox-exec 校验授权目录可写 / 越界写被拦 / read-only 拒绝。
       - name: Seatbelt integration (real sandbox-exec)
