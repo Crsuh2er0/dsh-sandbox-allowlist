@@ -14,9 +14,7 @@ DSH 沙箱允许写哪里 = 允许清单（allow-list）。本插件向清单**�
 - **全局层**：设置页配置的 `allowedDirs`（通配符模式），对所有会话生效；
 - **会话层**：每个会话在会话面板里单独配置的「本会话授权目录」，只对本会话
   生效。解析时两层**取并集**：本会话的授权集合 = 全局模式 ∪ 本会话目录，
-  其他会话看不到本会话的条目。会话层存储在 `$DSH_HOME/
-  sandbox-allowlist-session-dirs.json`（按会话 id 分键的侧车文件，与授权清单
-  同侧），Windows 上其 ACE 挂到本会话工作区根的记账下，撤销即回收。
+  其他会话看不到本会话的条目。会话层存储在 `$DSH_HOME/sandbox-allowlist-session-dirs.json`（按会话 id 分键的侧车文件，与授权清单同侧），Windows 上其 ACE 挂到本会话工作区根的记账下，撤销即回收。
 
 - **Windows**：沙箱用「工作区写 SID 的 Write ACE」作为允许清单。插件在授权目录上
   物化该 SID 的**继承式写 ACE**（`(OI)(CI)(W,D,DC)`）→ 受限 CLI 直接可写、未来

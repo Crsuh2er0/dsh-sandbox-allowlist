@@ -1288,7 +1288,6 @@ const STATE_API = '/sandbox-allowlist/api'
  * 404，重试让入口在服务端半件就绪后自动出现，而不是把入口掐死。
  */
 function probeStateSupported(): Promise<boolean> {
-  const ATTEMPT_TIMEOUT = 3000
   const ATTEMPT_GAP = 1200
   const DEADLINE = 12000
   const started = Date.now()
@@ -1334,7 +1333,12 @@ async function postStateAction(method: string, payload: unknown): Promise<any> {
   }
   if (!response.ok || !envelope || envelope.ok !== true) {
     const reason = envelope && envelope.error ? (envelope.error.message || envelope.error.code) : `HTTP ${response.status}`
-    throw new Error(String(reason))
+    const err = new Error(String(reason))
+    // Preserve the envelope code so callers can branch on it (the panel
+    // needs to tell a platform-unsupported manifest refusal from a real
+    // failure and render the platform note instead of an error).
+    ;(err as Error & { code?: string }).code = envelope && envelope.error ? envelope.error.code : undefined
+    throw err
   }
   return envelope.value
 }
@@ -1707,7 +1711,12 @@ export function makeStatePanel(t: Translate) {
         setConfirm(null)
       } catch (cause) {
         const message = cause instanceof Error ? cause.message : String(cause)
-        setData({ loading: false, error: t('status.error', { message }), view: null })
+        // The manifest half refuses off win32 with platform-unsupported: that
+        // is not a failure to surface — it is the documented platform
+        // boundary, so the panel shows the platform note instead of an
+        // error (the session-dirs card above keeps working).
+        const code = (cause as Error & { code?: string }).code
+        setData({ loading: false, error: code === 'platform-unsupported' ? t('sessionDirs.winOnlyNote') : t('status.error', { message }), view: null })
       }
     }
     const act = (endpoint: string, payload: unknown) => withBusy(async () => {
@@ -2047,9 +2056,10 @@ export function apply(ctx: ClientContext) {
     key: PROVIDER_ROW_CONFIG_KEY,
   }, makeProviderPlatformNotice(t)))
   // 会话区授权状态面板：conversation.session.header.utilities（list/加性，
-  // 官方会话日志下载按钮同款）。入口按平台注册：host 半件仅在 win32 挂状态
-  // 路由，client 探测可达才注册槽位——Linux/macOS 会话头部不出现任何入口，
-  // 不只是空态。探测失败/超时同样不注册；槽位不在官方 SlotMap 类型里
+  // 官方会话日志下载按钮同款）。会话目录路由跨平台，入口在所有平台注册
+  //（探测可达即挂）；清单半边（state 视图）仅在 win32 提供，非 win32 由
+  // 服务端降级为 platform-unsupported 信封，面板照常渲染会话目录卡片。
+  // 探测失败/超时同样不注册；槽位不在官方 SlotMap 类型里
   // （第三方扩展槽位），类型面按口径以 as never 放宽，运行期注册失败
   // try/catch 降级 no-op，绝不阻塞其余注册或 pending。
   void probeStateSupported().then((supported) => {

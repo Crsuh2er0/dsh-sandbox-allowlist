@@ -34,6 +34,7 @@ import PolicyPlugin from '../lib/policy.mjs'
 import { applyStateRoutes, createApiHandler } from '../lib/state-routes.mjs'
 import {
   SESSION_DIRS_FILE_NAME,
+  MAX_SESSION_DIRS,
   isValidSessionId,
   sessionDirsPath,
   loadSessionDirs,
@@ -70,11 +71,19 @@ assert.equal(isValidSessionId(''), false, 'an empty session id is rejected')
 assert.equal(isValidSessionId('a/b'), false, 'a path-like session id is rejected')
 assert.equal(isValidSessionId('a\\b'), false, 'a backslash-bearing session id is rejected')
 assert.equal(isValidSessionId(null), false, 'a non-string session id is rejected')
+// Prototype-chain keys must never be accepted: they could otherwise smuggle a
+// write into the object's prototype or shadow inherited lookups.
+for (const key of ['__proto__', 'constructor', 'toString', 'valueOf']) {
+  assert.equal(isValidSessionId(key), false, `a prototype-chain key (${key}) is rejected`)
+}
 
 // Tolerant load: missing file → empty structure; corrupt file → empty structure.
 const sidecarDir = mktemp('dsh-session-dirs-')
 const sidecarFile = join(sidecarDir, SESSION_DIRS_FILE_NAME)
-assert.equal(loadSessionDirs(sidecarFile).sessions && Object.keys(loadSessionDirs(sidecarFile).sessions).length, 0, 'a missing sidecar loads as empty')
+const missingSidecar = loadSessionDirs(sidecarFile)
+assert.equal(missingSidecar.sessions && Object.keys(missingSidecar.sessions).length, 0, 'a missing sidecar loads as empty')
+// The session map is null-prototype: no inherited properties, no prototype traps.
+assert.equal(Object.getPrototypeOf(missingSidecar.sessions), null, 'the sessions map is null-prototype')
 
 {
   writeFileSync(sidecarFile, '{not json', 'utf8')
@@ -93,7 +102,9 @@ assert.equal(loadSessionDirs(sidecarFile).sessions && Object.keys(loadSessionDir
     'd:/shared/tools', // same directory, different spelling — deduped on Windows
     'D:\\Archive\\202?',
   ], 'C:\\repo')
-  assert.equal(record.dirs.length, process.platform === 'win32' ? 2 : 3, 'normalization trims, drops and dedupes')
+  // 2 on win32 (the two spellings of D:\\Shared\\Tools collapse) vs 3 elsewhere.
+  const expectedCount = process.platform === 'win32' ? 2 : 3
+  assert.equal(record.dirs.length, expectedCount, 'normalization trims, drops and dedupes')
   assert.equal(record.workspaceRoot, 'C:\\repo', 'the workspace root hint is stored')
   assert.equal(typeof record.updatedAt, 'string', 'the record carries an updatedAt')
   // Persist + reload round-trip.
@@ -110,7 +121,7 @@ assert.equal(loadSessionDirs(sidecarFile).sessions && Object.keys(loadSessionDir
   // A cap guards abuse.
   const many = Array.from({ length: 300 }, (_, i) => `D:\\Cap\\dir${i}`)
   const capped = storeSessionDirs(reloaded, 'sess-cap', many, null)
-  assert.ok(capped.dirs.length <= 200, 'the per-session list is capped')
+  assert.ok(capped.dirs.length <= MAX_SESSION_DIRS, 'the per-session list is capped')
 }
 
 // sessionDirsForWorkspace: only sessions recorded against the root contribute.
@@ -221,7 +232,6 @@ if (process.platform === 'win32') {
   assert.ok(sessionMirror, 'the audit mirror covers the session directory')
   assert.ok(sessionMirror.roots.some((root) => root.toLowerCase() === canon(sessionDirA).toLowerCase()), 'the mirror expands the session directory')
   // The API view merges the coverage into the panel rows.
-  const viewEnvelopeA = await api('session-dirs', { sessionId: 'sess-a', sessionCwd: wsA })
   const stateView = await api('state', { sessionCwd: wsA })
   const stateSlice = stateView.value.workspaces[wsA]
   const stateRow = (stateSlice.roots || []).find((entry) => entry.path.toLowerCase() === canon(sessionDirA).toLowerCase())
@@ -230,6 +240,22 @@ if (process.platform === 'win32') {
   // A different workspace's mirror does not carry session A's directories.
   const mirrorB = policy._patternRoots(wsB)
   assert.ok(!mirrorB.some((entry) => entry.pattern === sessionDirA), 'the other workspace mirror does not carry session A directories')
+  // A session that moves its workspace root must not leave stale ACEs behind:
+  // the mapping follows the new root, and the old root's reconcile reclaims
+  // the directory materialized under it.
+  const moveDir = mktemp('dsh-session-dirs-dir-move-')
+  const saveMove = policy.setSessionDirs('sess-move', [moveDir], wsA)
+  assert.equal(saveMove.ok, true, 'the moving session saves against its old workspace')
+  policy._rememberSessionWorkspace({ id: 'sess-move', header: { cwd: wsB } }, wsB)
+  const moveRecord = policy._sessionDirsData().sessions['sess-move']
+  assert.equal(moveRecord.workspaceRoot, wsB, 'the mapping follows the session to the new root')
+  await policy._reconcileTail
+  const moveManifest = JSON.parse(readFileSync(policy._manifestFile, 'utf8'))
+  const oldRecord = moveManifest.workspaces[wsA]
+  assert.ok(
+    !(oldRecord.roots || []).some((entry) => entry.path.toLowerCase() === canon(moveDir).toLowerCase()),
+    'the old workspace reclaims the moved session directory',
+  )
 } else {
   // Off win32 nothing materializes; the merge still drives the resolved roots.
   const mirror = policy._patternRoots(wsA)

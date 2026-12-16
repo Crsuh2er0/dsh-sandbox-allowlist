@@ -229,6 +229,7 @@ const sessionProps = (cwd) => ({
   sessionId: 'sess-demo',
   useSessions: (selector) => selector({ byId: { 'sess-demo': { cwd } } }),
 })
+
 const findButtonByAria = (node, aria) => {
   if (Array.isArray(node)) { for (const child of node) { const hit = findButtonByAria(child, aria); if (hit) return hit } return null }
   if (node === null || typeof node !== 'object') return null
@@ -1001,6 +1002,23 @@ assert.ok(linuxRegistered.some((r) => r.spec.name === 'settings.section'), 'sett
     collect(afterToggleRoot, []).some((n) => n.text !== undefined && n.text.includes('· 3 处未保存')),
     'the header counts the rule deletion plus the toggled switch (3 处)',
   )
+}
+
+// The session-dirs card must render as a real element inside the panel (a
+// function component passed as a bare child would be skipped by React and the
+// card would silently never appear — M1 regression guard). Run last: opening
+// the panel mutates the shared hooks state of the panel component.
+{
+  const openRoot = render({ type: panelType, props: sessionProps(SESSION_CWD) })
+  const icon = openRoot.children.find((el) => el && el.type === 'button' && el.props && el.props['aria-label'] === '查看沙箱授权状态')
+  icon.props.onClick()
+  await settle()
+  const rendered = render({ type: panelType, props: sessionProps(SESSION_CWD) })
+  const container = findByClass(rendered, 'sabx-panel-session-dirs')
+  assert.ok(container, 'the panel renders the session-dirs container')
+  const card = findByClass(container, 'sabx-session-dirs')
+  assert.ok(card, 'the session-dirs card renders inside its container (not a bare function child)')
+  assert.ok(hasTextIn(collect(card, []), '本会话授权目录') || hasTextIn(collect(card, []), '授权目录'), 'the card renders its title copy')
 }
 
 console.log('verify-client-editor: all checks passed')
