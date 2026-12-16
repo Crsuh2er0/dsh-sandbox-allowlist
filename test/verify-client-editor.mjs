@@ -52,6 +52,15 @@ const reactStub = {
     const result = fn()
     if (typeof result === 'function') result()
   },
+  // useMemo: memoize the factory result so the card keeps a stable type
+  // reference across parent re-renders (a new reference would unmount/remount
+  // the card and drop unsaved edits). The stub initializes once per slot.
+  useMemo: (fn) => {
+    const slot = currentHooks.cursor
+    currentHooks.cursor += 1
+    if (currentHooks.hooks.length <= slot) currentHooks.hooks[slot] = fn()
+    return currentHooks.hooks[slot]
+  },
   // Element-tree stub: createElement(type, props, ...children).
   createElement: (type, props, ...children) => ({ type, props: props || {}, children }),
 }

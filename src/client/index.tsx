@@ -42,7 +42,7 @@
  * 系统向组件注入 props 的转换契约，任何情况下都不会因 props 缺失而崩溃。
  */
 
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { en, NS, zh } from './locales'
 
 // 客户端依赖注入声明（服务名，与 lib/client.js 的 exports.inject 一致）。
@@ -1699,7 +1699,8 @@ export function makeStatePanel(t: Translate) {
         })
     }
     // 会话目录卡片组件（闭包捕获本面板的 sessionId / sessionCwd / 词典）。
-    const SessionDirsCard = makeSessionDirsCard(t, sessionId, sessionCwd)
+    // 用 useMemo 稳定引用：父级重渲染不会卸载重挂卡片，未保存编辑不丢失。
+    const SessionDirsCard = useMemo(() => makeSessionDirsCard(t, sessionId, sessionCwd), [t, sessionId, sessionCwd])
     const load = async () => {
       setData((previous) => ({ loading: true, error: null, view: previous.view }))
       void loadSessionDirs()
