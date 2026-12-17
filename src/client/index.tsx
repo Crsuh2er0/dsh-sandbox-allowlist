@@ -1026,16 +1026,6 @@ export function makeCommandsCard(form: FormController | null, t: Translate) {
 }
 
 /**
- * 构建「命令规则」可视化编辑器（与授权目录编辑器并列）。保留原导出名，
- * 返回独立卡片组件。
- * @param form - `ctx.configForms.get(SETTINGS_ENTRY_ID)` 返回的表单 controller。
- * @param t - 词典翻译函数（`ctx.locale.bind(NS)`）。
- */
-export function makeCommandRulesEditor(form: FormController | null, t: Translate) {
-  return makeCommandsCard(form, t)
-}
-
-/**
  * 构建「禁读规则」卡片（pattern 输入 + 紧凑 deny/ask 分段 + 删除/添加/保存/放弃）。
  * 动作刻意只有 deny / ask：官方默认本就允许读，allow 与默认行为无异，故不提供。
  * @param form - `ctx.configForms.get(SETTINGS_ENTRY_ID)` 返回的表单 controller。

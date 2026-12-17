@@ -416,6 +416,24 @@ if (process.platform === 'win32') {
     (durableView.value.workspaces[wsA].history || []).some((entry) => entry.path === 'D:\\Demo\\Durable'),
     'a registry-only exclusion is shown as a restorable row',
   )
+
+  // Registry-only restore, end to end: the audit history is gone but the
+  // exclusion is not, so the API must still restore it.
+  const wildParent = mktemp('dsh-session-dirs-wild-')
+  const wildChild = join(wildParent, 'child')
+  mkdirSync(wildChild, { recursive: true })
+  const originalWildReconcile = policy._reconcile
+  policy._reconcile = () => Promise.resolve()
+  let restoreEnvelope
+  try {
+    assert.equal(policy.setSessionDirs('sess-wild', [wildParent + '\\*'], wsA).ok, true, 'the wildcard session saves')
+    record.excluded.push(wildChild)
+    restoreEnvelope = await api('restore', { path: wildChild, workspace: wsA })
+  } finally {
+    policy._reconcile = originalWildReconcile
+  }
+  assert.equal(restoreEnvelope.ok, true, 'restore succeeds for a registry-only exclusion')
+  assert.equal(record.excluded.includes(wildChild), false, 'restore unmarks the registry')
 }
 
 if (process.platform === 'win32') {

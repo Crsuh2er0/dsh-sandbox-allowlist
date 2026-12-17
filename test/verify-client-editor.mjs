@@ -193,6 +193,15 @@ assert.deepEqual(
   [],
   'zh covers every en key',
 )
+// Every literal dictionary key the render code asks for must exist: a typo
+// (t('dirs.reset') instead of t('common.reset')) resolves to the key itself and
+// ships the literal to the user.
+const literalKeys = [...source.matchAll(/\bt\('([^']+)'/g)].map((match) => match[1])
+assert.deepEqual(
+  [...new Set(literalKeys)].filter((key) => !(key in ns.zh)),
+  [],
+  'every literal t(...) key used by the bundle exists in the dictionary',
+)
 // The static fallback in the host is `en`; every key must resolve in English.
 const unresolved = zhKeys.filter((k) => typeof ns.en[k] !== 'string' || ns.en[k].length === 0)
 assert.deepEqual(unresolved, [], 'no English value is missing or empty')
