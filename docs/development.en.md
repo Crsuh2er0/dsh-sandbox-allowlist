@@ -127,7 +127,9 @@ lib/policy.mjs      replaces sandbox-policy: authorized-directory expansion + Wi
                     materialization and reclamation reconciliation (grant-manifest.mjs
                     persists the manifest) + model prompt context + command gate and
                     escalation approval gate mounting + noRead chain
-lib/grant-manifest.mjs  grant manifest persistence (reliable memory for cross-restart reconciliation)
+lib/grant-manifest.mjs  grant manifest persistence (reliable memory for cross-restart reconciliation, durable exclusion registry included)
+lib/session-dirs.mjs    per-session authorized-directory sidecar (keyed by session id, normalization and cap, workspace merge)
+lib/state-routes.mjs    session panel state routes (manifest-half view/revoke/restore/retry + session-dirs view/save)
 lib/acl-revoke.mjs  Windows ACE reclamation primitives (SDDL read-modify-write; icacls is unusable on this platform)
 lib/command-rules.mjs  rule engine: pattern (whole-command glob, matched after program-name normalization) + allow/ask/deny
 lib/command-structure.mjs  statement splitter (quote/escape and both-dialect aware)

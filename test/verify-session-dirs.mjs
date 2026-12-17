@@ -73,9 +73,12 @@ assert.equal(isValidSessionId('a\\b'), false, 'a backslash-bearing session id is
 assert.equal(isValidSessionId(null), false, 'a non-string session id is rejected')
 // Prototype-chain keys must never be accepted: they could otherwise smuggle a
 // write into the object's prototype or shadow inherited lookups.
-for (const key of ['__proto__', 'constructor', 'toString', 'valueOf']) {
+for (const key of ['__proto__', 'constructor', 'prototype', 'toString', 'valueOf', '__defineGetter__', 'hasOwnProperty']) {
   assert.equal(isValidSessionId(key), false, `a prototype-chain key (${key}) is rejected`)
 }
+// The length cap is part of the abuse guard: the boundary itself is asserted.
+assert.equal(isValidSessionId('a'.repeat(128)), true, '128 characters pass')
+assert.equal(isValidSessionId('a'.repeat(129)), false, '129 characters are rejected')
 
 // Tolerant load: missing file → empty structure; corrupt file → empty structure.
 const sidecarDir = mktemp('dsh-session-dirs-')

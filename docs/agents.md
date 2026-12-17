@@ -11,7 +11,7 @@ docs/
 ├── agents.md                          本文件：目录使用约定
 ├── development.md / .en.md            维护者文档：测试套件、构建部署、内部契约、包结构
 ├── guides/                            面向使用者的说明文档
-│   ├── permission-rules.md / .en.md   三类权限规则指南（唯一的完整配置参考：
+│   ├── permission-rules.md / .en.md   三类权限规则 + 会话级授权目录指南（唯一的完整配置参考：
 │   │                                  语法、语义、判定流程、场景示例、排障速查）
 │   └── architecture.md / .en.md       工作原理、安全边界、已知限制
 ├── testing/                           测试执行计划（供会话中的执行 agent 按步骤跑）

@@ -1163,5 +1163,4 @@ assert.ok(linuxRegistered.some((r) => r.spec.name === 'settings.section'), 'sett
   assert.ok(source.includes("t('sessionDirs.saved')"), 'the save confirmation is rendered from its dictionary key')
 }
 
-
 console.log('verify-client-editor: all checks passed')

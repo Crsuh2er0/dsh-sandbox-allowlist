@@ -5,7 +5,8 @@
 > 适用版本 `v0.2.2-beta.2`，兼容基线 dsh `0.2.0-rc.2`。
 
 本插件在官方 DSH 沙箱之上追加了三类**可配置权限规则**，全部在设置页
-「沙箱授权」分节编辑，保存后实时生效。配置以 profile 补丁层中本插件行
+「沙箱授权」分节编辑，保存后实时生效；另有一类**会话级授权目录**在会话面板
+（「授权状态」入口）按会话单独配置。配置以 profile 补丁层中本插件行
 （`<profile>/cordis.patch.yml` 的 `sandbox-allowlist-policy` 行）的 `config` 为源，
 设置页保存即写回该层——设置页与 YAML 是同一份数据；旧版全局
 `$DSH_HOME/settings.yaml` 的 `sandbox-allowlist:` 段已随宿主迁移机制废弃

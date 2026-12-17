@@ -10,7 +10,8 @@
 
 This plugin adds three kinds of **configurable permission rule** on top of the official DSH
 sandbox. All of them are edited in the settings page's "Sandbox authorization" section and
-take effect immediately on save. The configuration source is this plugin's row in the
+take effect immediately on save; a fourth kind, the **per-session authorized directories**,
+is configured per session in the session panel (the "authorization status" entry). The configuration source is this plugin's row in the
 profile's patch layer (the `sandbox-allowlist-policy` row of `<profile>/cordis.patch.yml`);
 a save from the settings page writes back to that layer — the settings page and the YAML
 are the same data. The legacy global `sandbox-allowlist:` section of

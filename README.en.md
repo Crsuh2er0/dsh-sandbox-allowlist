@@ -13,7 +13,8 @@ plugin mechanism — **no official package code is modified**.
 | **Command rules** `commands` | command approvals are too noisy or too loose | allow / ask / deny by command pattern; compound commands are judged segment by segment |
 | **Read restrictions** `noRead` | certain things must not be read by the model | deny outright by file name/path, or allow once via ask |
 
-All three are edited visually in the settings page and take effect on save. Windows
+Four rule kinds: the per-session directories are configured in the session panel, the
+other three are edited visually in the settings page, and all take effect on save. Windows
 (ACL sandbox) and macOS (Seatbelt) are verified on real machines; Linux (bwrap) is
 implemented but **not yet real-machine verified**.
 
