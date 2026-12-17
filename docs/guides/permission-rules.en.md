@@ -70,8 +70,7 @@ sandbox-allowlist:
  the filesystem root itself (`D:\`, `/`), a wildcard directly under it (`D:\*`, `/*`),
  a static prefix that is only the drive or volume root (e.g. `D:\a?\b`), and `**` anchored
  too shallowly (on POSIX at least two named segments under the root, e.g.
- `/opt/tools/**`); the client-side validation follows the same rules; patterns
-  (to prevent whole-disk walks).
+ `/opt/tools/**`). The client-side validation follows the same rules.
 
 ### Scenario examples
 1. **Tools/scripts directory**: the agent needs to maintain scripts and batch files under

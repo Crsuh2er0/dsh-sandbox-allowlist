@@ -337,12 +337,7 @@ export function validateDirPattern(raw: string): { key: string; params?: Record<
   }
   if (value.includes('**')) {
     let staticLevels = 0
-    const segments = value.split(/[\\/]/u).filter((s) => s.length > 0)
-    for (const segment of segments) {
-      if (/[*?]/u.test(segment)) break
-      staticLevels += 1
-    }
-    if (staticLevels <= 1) return { key: 'validate.tooWide', params: { value } }
+    if (staticSegments.length <= 1) return { key: 'validate.tooWide', params: { value } }
   }
   return null
 }
