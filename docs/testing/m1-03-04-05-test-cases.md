@@ -232,7 +232,9 @@
 - **步骤**：全新 Context + `provide` 三个 stub + fake `webServer`（捕获 register）→
   挂 policy → 等 `ctx.inject` 回调落地（`setTimeout 20ms`，同第 5 节节奏）。
 - **断言**（整块包在 `if (process.platform !== 'win32') { … }` 内）：
-  `captured.route === null`——非 win32 宿主不注册任何状态路由（客户端因此没有入口信号）。
+  前缀路由**已注册**（`captured.route !== null`），且 `api('state')` 返回
+  `platform-unsupported` 信封、`api('session-dirs')` 正常服务——清单半边由处理器
+  拒绝，会话目录半边全平台可用（客户端仍有入口信号）。
   win32 机器上此块自然跳过，**不得删除**（保证跨平台机器上套件仍验证此契约）。
   win32 侧的正向断言（注册形状）已由第 5 节覆盖，勿重复。
 - **补充（3c 块，已实现）**：dry-mount 另有进程内验证——临时伪装 `process.platform`

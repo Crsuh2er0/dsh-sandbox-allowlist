@@ -389,7 +389,7 @@ function noReadDirtyCount(rows: NoReadRuleRow[], saved: SavedNoReadRule[]): numb
 }
 
 /**
- * 纯文本提示的 HTML 转义（与 lib/client.js 中 dirs.hint 的内联转义一致）：
+ * 纯文本提示的 HTML 转义（与 lib/client.js 的 `escapeHtml` 同形）：
  * 词典里刻意携带标记的键（dirs.warn / cmds.hint / noread.hint）直接以 HTML
  * 注入，纯文本键必须先转义，两处产物的渲染行为才不会分叉。
  */
@@ -1633,7 +1633,6 @@ export function makeSessionDirsCard(t: Translate, sessionId: string, sessionCwd:
     )
   }
 }
-
 
 /**
  * 面板组件工厂（闭包式 hooks 组件，语义同设置卡片：不依赖 slots 的 props
