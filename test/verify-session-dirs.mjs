@@ -364,6 +364,19 @@ console.log('3. ACL accounting covers session directories per workspace')
 // section 3 needs the state view to check the panel's merged coverage.
 const api = createApiHandler(policy)
 
+// A Config removal is not a user revocation: an older manifest may still carry
+// a config-removed history entry, but the panel view lists only exclusions
+// (the ones the restore action can act on).
+{
+  const record = policy._manifestFor(wsA)
+  record.history.push({ path: 'D:\\Demo\\ConfigGone', origin: 'config-removed', revokedAt: new Date().toISOString(), fromPatterns: [] })
+  record.history.push({ path: 'D:\\Demo\\UserRevoked', origin: 'excluded', revokedAt: new Date().toISOString(), fromPatterns: [] })
+  const view = await api('state', { sessionCwd: wsA })
+  const historyPaths = (view.value.workspaces[wsA].history || []).map((entry) => entry.path)
+  assert.equal(historyPaths.includes('D:\\Demo\\ConfigGone'), false, 'a config-removed record is not shown as a revocation')
+  assert.equal(historyPaths.includes('D:\\Demo\\UserRevoked'), true, 'a user exclusion stays listed (restorable)')
+}
+
 if (process.platform === 'win32') {
   // The session directories materialize ACEs under the session's workspace
   // root; the manifest records them there. The panel VIEW re-merges coverage

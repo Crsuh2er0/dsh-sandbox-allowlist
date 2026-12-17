@@ -29,8 +29,9 @@
  *          restore depends on the unfiltered view).
  *      4f. a v1 manifest with one still-covered and one no-longer-covered
  *          path: the covered path gets grantedAt backfilled, the uncovered
- *          path goes through the REAL strip primitive into
- *          history(origin=config-removed);
+ *          path goes through the REAL strip primitive and leaves the
+ *          accounting (no history record: a Config removal is not a
+ *          revocation);
  *      4g. a corrupt manifest self-heals into a valid v2 view on the first
  *          reconcile, with no ghost records;
  *      4h. fake-account correction: an out-of-band ACE strip (real primitive)
@@ -509,10 +510,12 @@ if (process.platform === 'win32') {
     assert.ok(typeof coveredEntryF.grantedAt === 'string' && !Number.isNaN(new Date(coveredEntryF.grantedAt).getTime()),
       '4f: grantedAt backfilled from null on the first v2 reconcile')
     assert.equal(recF.roots.some((entry) => entry.path.toLowerCase() === goneF.toLowerCase()), false, '4f: the uncovered path left roots[]')
-    const historyF = recF.history.find((entry) => entry.path.toLowerCase() === goneF.toLowerCase())
-    assert.ok(historyF, '4f: the uncovered path is audited in history')
-    assert.equal(historyF.origin, 'config-removed', '4f: the real strip is accounted as config-removed')
-    console.log('4f. v1 grantedAt backfilled; uncovered path stripped to history(config-removed)')
+    assert.equal(
+      recF.history.some((entry) => entry.path.toLowerCase() === goneF.toLowerCase()),
+      false,
+      '4f: the uncovered path leaves no history record (a Config removal is not a revocation)',
+    )
+    console.log('4f. v1 grantedAt backfilled; uncovered path stripped from the accounting')
     await mountF.fiber.dispose()
   }
 
