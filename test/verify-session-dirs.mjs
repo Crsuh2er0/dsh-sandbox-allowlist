@@ -366,8 +366,10 @@ const api = createApiHandler(policy)
 
 // A Config removal is not a user revocation: an older manifest may still carry
 // a config-removed history entry, but the panel view lists only exclusions
-// (the ones the restore action can act on).
-{
+// (the ones the restore action can act on). Guarded by platform: the manifest
+// half of the state API is served on win32 only (it answers
+// platform-unsupported elsewhere, with no value to inspect).
+if (process.platform === 'win32') {
   const record = policy._manifestFor(wsA)
   record.history.push({ path: 'D:\\Demo\\ConfigGone', origin: 'config-removed', revokedAt: new Date().toISOString(), fromPatterns: [] })
   record.history.push({ path: 'D:\\Demo\\UserRevoked', origin: 'excluded', revokedAt: new Date().toISOString(), fromPatterns: [] })
