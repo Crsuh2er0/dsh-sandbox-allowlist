@@ -25,7 +25,7 @@ export const zh = {
   // ── 授权目录卡片 ────────────────────────────────────────────────────────────
   'dirs.warn': '安全警示：授权目录会被沙箱内的 AI 代理<b>无审批</b>写入（工作区之外），请勿配置存储重要文件的目录。',
   'dirs.hint': '支持通配符：D:\\Shared\\**（子树）、D:\\Data\\*（一级子目录）、D:\\Archive\\202?（单字符）。',
-  'dirs.validateHint': '校验规则：Windows 路径或通配符；非法条目会在保存前标红提示，不会静默丢弃。',
+  'dirs.validateHint': '校验规则：绝对路径（Windows 盘符或 POSIX 根）或通配符；非法条目会在保存前标红提示，不会静默丢弃。',
   'dirs.name': '授权目录',
   'dirs.desc': '允许沙箱内代理直接写入的工作区外目录；仍受文件沙箱约束，写入无需审批。',
   'dirs.fieldLabel': '工作区外的受信可写目录',
@@ -201,7 +201,7 @@ export const en = {
   // ── Authorized directories card ─────────────────────────────────────────────
   'dirs.warn': 'Security warning: sandboxed AI agents may write to authorized directories <b>without approval</b> (outside the workspace). Do not configure directories holding important files.',
   'dirs.hint': 'Wildcards are supported: D:\\Shared\\** (subtree), D:\\Data\\* (one level of subdirectories), D:\\Archive\\202? (single character).',
-  'dirs.validateHint': 'Validation: Windows paths or wildcards; invalid entries are highlighted before saving and are never dropped silently.',
+  'dirs.validateHint': 'Validation: absolute paths (Windows drive or POSIX root) or wildcards; invalid entries are highlighted before saving and are never dropped silently.',
   'dirs.name': 'Authorized directories',
   'dirs.desc': 'Out-of-workspace directories the sandboxed agent may write to directly; still bounded by the file sandbox, and writes need no approval.',
   'dirs.fieldLabel': 'Trusted writable directories outside the workspace',

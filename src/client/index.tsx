@@ -335,10 +335,7 @@ export function validateDirPattern(raw: string): { key: string; params?: Record<
   if (onlyRoot) {
     return { key: 'validate.rootPath', params: { value } }
   }
-  if (value.includes('**')) {
-    let staticLevels = 0
-    if (staticSegments.length <= 1) return { key: 'validate.tooWide', params: { value } }
-  }
+  if (value.includes('**') && staticSegments.length <= 1) return { key: 'validate.tooWide', params: { value } }
   return null
 }
 

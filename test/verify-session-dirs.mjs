@@ -47,7 +47,9 @@ import {
 
 const created = []
 process.on('exit', () => {
-  try { rmSync(process.env.DSH_HOME, { recursive: true, force: true }) } catch { /* best effort */ }
+  // Only the directories this run created (the isolated home is one of them):
+  // reading process.env.DSH_HOME here would delete the developer's real DSH
+  // home when an assertion fires before the test home is assigned.
   for (const dir of created) { try { rmSync(dir, { recursive: true, force: true }) } catch { /* best effort */ } }
 })
 

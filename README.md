@@ -124,7 +124,7 @@ dsh plugin --profile web add /tmp/pkg/dsh-sandbox-allowlist-*.tgz
 ```bash
 npm test && npm run test:command-gate && npm run test:approval-gate \
   && npm run test:matrix && npm run test:read-gate && npm run test:client \
-  && npm run test:dry-mount
+  && npm run test:dry-mount && npm run test:session-dirs
 ```
 
 测试环境变量、真机验证要点与内部契约见[开发与测试](docs/development.md)。

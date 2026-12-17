@@ -144,7 +144,7 @@ For the mechanics, security design and the reconcile loop see
 ```bash
 npm test && npm run test:command-gate && npm run test:approval-gate \
   && npm run test:matrix && npm run test:read-gate && npm run test:client \
-  && npm run test:dry-mount
+  && npm run test:dry-mount && npm run test:session-dirs
 ```
 
 Test environment variables, real-machine verification points and internal contracts:

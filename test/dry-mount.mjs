@@ -81,7 +81,9 @@ const created = []
 // 兜底回收：断言中断时尾部清理不会执行，退出钩子重放同一套 best-effort 清理
 //（fiber 随进程消亡；文件与目录是主要残留物）。
 process.on('exit', () => {
-  try { rmSync(process.env.DSH_HOME, { recursive: true, force: true }) } catch { /* best effort */ }
+  // Only the directories this run created: reading process.env.DSH_HOME here
+  // would delete the developer's real DSH home when an assertion fires before
+  // the test home is assigned.
   for (const dir of created) { try { rmSync(dir, { recursive: true, force: true }) } catch { /* best effort */ } }
 })
 // Policy output (extraRoots, manifest entries, panel views) carries the host's
@@ -120,7 +122,9 @@ created.push(OUTSIDE_DIR)
 
 // Isolate the grants manifest (policy writes it next to the settings
 // document) so a test workspace never pollutes the real DSH home.
-process.env.DSH_HOME = mkdtempSync(join(tmpdir(), 'dsh-drymount-home-'))
+const testHome = mkdtempSync(join(tmpdir(), 'dsh-drymount-home-'))
+process.env.DSH_HOME = testHome
+created.push(testHome)
 
 // The fixture directories the patterns/denials address; create them when
 // missing so the dry-mount is self-contained on a fresh machine.
