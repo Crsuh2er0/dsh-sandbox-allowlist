@@ -1532,6 +1532,15 @@ export function makeSessionDirsCard(t: Translate, sessionId: string, sessionCwd:
         .finally(() => setSaving(false))
     }
 
+    /** 放弃草稿：行复位为服务端已保存的列表（与全局卡片同款交互）。 */
+    const discard = () => {
+      setError(null)
+      setInvalid({})
+      setSaved(false)
+      dirtyRef.current = false
+      setRows(toRows(view && view.dirs))
+    }
+
     const savedCount = Array.isArray(view && view.dirs) ? view.dirs.length : 0
     const pendingCount = (() => {
       let count = 0
@@ -1549,7 +1558,7 @@ export function makeSessionDirsCard(t: Translate, sessionId: string, sessionCwd:
 
     const dirRows = rows.map((row, index) => (
       <div key={row.id} className="sabx-dir-row">
-        <span className="sabx-dir-icon" aria-hidden>📁</span>
+        <span className="sabx-dir-icon" aria-hidden>{index >= savedCount ? '＋' : '📁'}</span>
         <input
           className={'sabx-input sabx-mono' + (invalid[index] ? ' is-invalid' : '')}
           type="text"
@@ -1566,7 +1575,7 @@ export function makeSessionDirsCard(t: Translate, sessionId: string, sessionCwd:
           title={t('sessionDirs.deleteTitle')}
           onClick={() => removeRow(index)}
         >
-          {createXIcon()}
+          <XIcon />
         </button>
       </div>
     ))
@@ -1584,7 +1593,7 @@ export function makeSessionDirsCard(t: Translate, sessionId: string, sessionCwd:
           <p
             className="sabx-field-hint"
             dangerouslySetInnerHTML={{
-              __html: t('sessionDirs.hint').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'),
+              __html: escapeHtml(t('sessionDirs.hint')),
             }}
           />
           <div className="sabx-dir-list">{dirRows}</div>
@@ -1598,6 +1607,14 @@ export function makeSessionDirsCard(t: Translate, sessionId: string, sessionCwd:
             ? <p className="sabx-dir-hint-inline" role="status">{t('sessionDirs.saved')}</p>
             : null}
           {error !== null ? <p className="sabx-field-invalid" role="alert">{error}</p> : null}
+          <button
+            className="sabx-btn sabx-btn-ghost"
+            type="button"
+            disabled={saving || pendingCount === 0}
+            onClick={discard}
+          >
+            {t('common.discard')}
+          </button>
           <button
             className="sabx-btn sabx-btn-primary"
             type="button"

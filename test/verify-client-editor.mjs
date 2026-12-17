@@ -834,6 +834,9 @@ for (const id of ['sabx-card-dirs', 'sabx-card-cmds', 'sabx-card-noread']) {
 // the locales module as well.
 const tsx = readFileSync(join(here, '..', 'src', 'client', 'index.tsx'), 'utf8')
 const localesTs = readFileSync(join(here, '..', 'src', 'client', 'locales.ts'), 'utf8')
+// Bundle-only identifiers must never leak into the TSX source: the bundle is
+// plain JS with its own helpers, the TSX is type-checked and cannot see them.
+assert.equal(tsx.includes('createXIcon'), false, 'bundle-only identifiers never leak into the TSX source')
 for (const marker of [
   'cmds.escalationCheck',
   'cmds.baselineLabel',

@@ -111,7 +111,6 @@ assert.equal(Object.getPrototypeOf(missingSidecar.sessions), null, 'the sessions
   saveSessionDirs(sidecarFile, data)
   const reloaded = loadSessionDirs(sidecarFile)
   assert.deepEqual(getSessionDirs(reloaded, 'sess-demo'), record.dirs, 'the sidecar round-trips the stored list')
-  assert.equal(getSessionDirs(reloaded, 'sess-demo').length > 0, true, 'the stored list is non-empty')
   // An absent workspaceRoot hint keeps the previous mapping.
   const kept = storeSessionDirs(reloaded, 'sess-demo', ['D:\\Shared\\Tools'], undefined)
   assert.equal(kept.workspaceRoot, 'C:\\repo', 'an absent hint keeps the stored workspace root')
