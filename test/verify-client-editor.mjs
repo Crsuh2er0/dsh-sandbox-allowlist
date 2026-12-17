@@ -1107,6 +1107,9 @@ assert.ok(linuxRegistered.some((r) => r.spec.name === 'settings.section'), 'sett
     calls.slice(setIndex + 1).some((call) => call.url.endsWith('/api/state')),
     'the save refreshes the manifest view instead of leaving the panel stale',
   )
+  // 保存成功提示是纯视觉反馈，桩的「每次渲染重跑 effect」会立刻清掉它，
+  // 故在源码层锁定：该词典键必须真的被渲染，而不是留在字典里当死配置。
+  assert.ok(source.includes("t('sessionDirs.saved')"), 'the save confirmation is rendered from its dictionary key')
 }
 
 

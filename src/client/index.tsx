@@ -1405,12 +1405,6 @@ const STATE_KINDS: StateKind[] = ['granted', 'failed', 'pending', 'revoked']
  * （一闪而过 ≈ 没点上）。 */
 const BUSY_MIN_MS = 700
 
-/**
- * 面板组件工厂（闭包式 hooks 组件，语义同设置卡片：不依赖 slots 的 props
- * 转换契约）。打开时拉一次视图 + 手动刷新按钮，不建推送。
- * @param connection - 注入的 connection 服务（可为 null：点开只见载入失败）。
- * @param t - 词典翻译函数（ctx.locale.bind(NS)）。
- */
 /** 宽松路径同判（分隔符方向与大小写不敏感）：仅用于确认 host 返回的
  * current 是否真的解析到了本会话 cwd——host 端 realpath 后盘符/分隔符形态
  * 可能与客户端拿到的 cwd 字符串不同。 */
@@ -1446,6 +1440,8 @@ export function makeSessionDirsCard(t: Translate, sessionId: string, sessionCwd:
     const [saving, setSaving] = useState(false)
     const [error, setError] = useState<string | null>(null)
     const [invalid, setInvalid] = useState<Record<number, boolean>>({})
+    // 保存成功提示：编辑/载入即清除（不靠定时器，状态可确定复现）。
+    const [saved, setSaved] = useState(false)
     const nextIdRef = useRef(1)
     const dirtyRef = useRef(false)
 
@@ -1454,6 +1450,7 @@ export function makeSessionDirsCard(t: Translate, sessionId: string, sessionCwd:
 
     const load = () => {
       setError(null)
+      setSaved(false)
       postStateAction('session-dirs', sessionId ? { sessionId, sessionCwd } : {})
         .then((value: any) => {
           setView(value)
@@ -1533,6 +1530,7 @@ export function makeSessionDirsCard(t: Translate, sessionId: string, sessionCwd:
           dirtyRef.current = false
           setInvalid({})
           setError(null)
+          setSaved(true)
           // 保存成功即通知外层面板重取视图（清单与合并计数随之刷新）。
           if (onSaved) onSaved()
         })
@@ -1605,6 +1603,9 @@ export function makeSessionDirsCard(t: Translate, sessionId: string, sessionCwd:
           {mergedCount !== null && !error
             ? <p className="sabx-dir-hint-inline">{t('sessionDirs.merged', { count: mergedCount })}</p>
             : null}
+          {saved && pendingCount === 0 && error === null
+            ? <p className="sabx-dir-hint-inline" role="status">{t('sessionDirs.saved')}</p>
+            : null}
           {error !== null ? <p className="sabx-field-invalid" role="alert">{error}</p> : null}
           <button
             className="sabx-btn sabx-btn-primary"
@@ -1623,7 +1624,8 @@ export function makeSessionDirsCard(t: Translate, sessionId: string, sessionCwd:
 
 /**
  * 面板组件工厂（闭包式 hooks 组件，语义同设置卡片：不依赖 slots 的 props
- * 转换契约）。打开时拉一次视图 + 手动刷新按钮，不建推送。
+ * 转换契约）。打开时拉一次视图 + 手动刷新按钮，并在打开期间轻量轮询
+ *（全局配置在别处改动后数秒内自动跟上，无需关掉重开）。
  * props 按宿主契约读取（conversation.session.header.utilities 的
  * standardProps）：sessionId + useSessions 快照钩子，会话 cwd 只能经钩子
  * 读取，供 host 把「当前工作区」解析到激活会话。面板只看会话工作区：cwd
