@@ -100,6 +100,9 @@ and save.
 - **Merge semantics**: the session's directories and the global `allowedDirs`
   are unioned for the current session; other sessions see only the global list,
   and this session's entries stay invisible to them.
+- **Size limit**: a session carries at most 200 directories (counted after
+  deduplication); saving more is refused with an error instead of silently
+  dropping entries.
 - **Same syntax as the global list**: wildcards are supported (`D:\Shared\**`,
   `D:\Data\*`, ...); directories must already exist and be owned by the current
   user; validation matches the global card (invalid entries are flagged red

@@ -11,7 +11,7 @@
 ```bash
 npm test                     # self-tests (wildcards, rule engine, capability classes, structure parsing, decision engine, audit/cache/proposals, noRead, schema, volatileForm projection guard)
 npm run test:command-gate    # end-to-end command gate (real cordis context + tools/pre-execute dispatch)
-npm run test:approval-gate   # end-to-end escalation approval gate (capability baseline / allow escalation authorization / noRead linkage / session cache / rule proposals)
+npm run test:approval-gate   # end-to-end escalation approval gate (capability baseline / allow escalation authorization / noRead linkage / session-scoped root set / rule proposals)
 npm run test:matrix          # adversarial regression matrix (sandbox phase × escalation phase, dual-column assertions)
 npm run test:read-gate       # end-to-end noRead restriction (policy mount + fs enforcement layer + pre-execute deny/ask)
 npm run test:client          # settings-page client bundle render assertions (anti-drift markers + i18n dictionary assertions)
@@ -135,7 +135,7 @@ lib/command-analyze.mjs    structural parsing: recursive substitution bodies, re
 lib/command-classes.mjs    capability table: read/local-write/repo-exec/external/opaque/destructive/unknown
 lib/command-expand.mjs     metaprogram expansion: pnpm/npm/yarn run → package.json script text
 lib/command-decision.mjs   the single decision engine (sandbox phase + escalation phase) + path-scope judgement + explanation
-lib/command-audit.mjs      decision trail (ring + JSONL), session cache, rule-proposal counters
+lib/command-audit.mjs      decision trail (ring + JSONL), rule-proposal counters
 lib/command-gate.mjs       tools/pre-execute gate: sandbox-phase verdict + call correlation + audit
 lib/command-approval-gate.mjs  approval/request gate: escalation-phase verdict + prompt explanation + learning
 lib/read-deny.mjs   read-restriction rule engine (file-name/path matching + deny/ask, pure functions)

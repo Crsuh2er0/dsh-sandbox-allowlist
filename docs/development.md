@@ -10,7 +10,7 @@
 ```bash
 npm test                     # 自检测试（通配符、规则引擎、能力分类、结构解析、决策引擎、审计/缓存/提案、noRead、schema、volatileForm 投影守卫）
 npm run test:command-gate    # 端到端验证命令门（真实 cordis 上下文 + tools/pre-execute 分发）
-npm run test:approval-gate   # 端到端验证升级审批门（能力基线 / allow 升级授权 / noRead 联动 / 会话缓存 / 规则提案）
+npm run test:approval-gate   # 端到端验证升级审批门（能力基线 / allow 升级授权 / noRead 联动 / 会话目录作用域 / 规则提案）
 npm run test:matrix          # 对抗回归矩阵（沙箱相位 × 升级相位双列断言）
 npm run test:read-gate       # 端到端验证 noRead 禁读（policy 挂载 + fs 强制层 + pre-execute deny/ask）
 npm run test:client          # 设置页客户端 bundle 渲染断言（含防漂移标记与 i18n 词典断言）

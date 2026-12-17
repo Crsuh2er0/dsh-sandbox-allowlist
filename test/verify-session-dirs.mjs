@@ -121,6 +121,7 @@ assert.equal(Object.getPrototypeOf(missingSidecar.sessions), null, 'the sessions
   const many = Array.from({ length: 300 }, (_, i) => `D:\\Cap\\dir${i}`)
   const capped = storeSessionDirs(reloaded, 'sess-cap', many, null)
   assert.ok(capped.dirs.length <= MAX_SESSION_DIRS, 'the per-session list is capped')
+
   // The cap also applies on LOAD: a sidecar written by an older version or
   // edited externally must not smuggle more entries past the abuse guard.
   const overfullFile = join(sidecarDir, 'overfull.json')
@@ -263,6 +264,16 @@ assert.ok(!(resolvedBad.extraRoots ?? []).some((root) => canon(root).toLowerCase
     policy._reconcile = originalReconcile
   }
   assert.equal(policy._sessionDirsData().sessions['sess-clear'], undefined, 'clearing drops the sidecar record')
+}
+
+// The save path refuses an over-long list instead of truncating it silently
+// (the panel would otherwise report success for a partial list).
+{
+  const tooMany = Array.from({ length: MAX_SESSION_DIRS + 1 }, (_, i) => `D:\\Over\\dir${i}`)
+  const overSave = policy.setSessionDirs('sess-over-save', tooMany, wsA)
+  assert.equal(overSave.ok, false, 'saving more than the cap is refused')
+  assert.match(String(overSave.error), /too many directories/, 'the refusal explains the cap')
+  assert.equal(policy._sessionDirsData().sessions['sess-over-save'], undefined, 'the refused save writes nothing')
 }
 
 // Alignment on user activity: building the model prompt (the user sent a

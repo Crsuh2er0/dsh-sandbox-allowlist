@@ -1263,7 +1263,8 @@ function makeProviderPlatformNotice(t: Translate) {
 /* ============================================================================
  * 会话区授权状态面板（utilities 槽位弹层）。
  * 读 = 同源 fetch（认证桥自动携带 cookie，memory 模式同样可用）；
- * 写 = connection.rpc（revoke/restore，host 半件见 lib/state-routes.mjs）。
+ * 读与写均为同源 fetch 自建路由（/sandbox-allowlist/api/*），不使用
+ * connection.rpc（host 半件见 lib/state-routes.mjs）。
  * connection 不可达时按钮仍渲染，点开显示载入失败原因——绝不 pending、不崩。
  * ========================================================================== */
 
