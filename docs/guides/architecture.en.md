@@ -32,7 +32,11 @@ directories** to that list, in two layers:
   automatic reconcile that removes the write ACEs previously written into that tree
   (subdirectories included) — no manual cleanup needed. The reconcile manifest is
   persisted at `$DSH_HOME/sandbox-allowlist-grants.json`; even edits made while the
-  process was offline are backfilled on the next start.
+  process was offline are backfilled on the next start. Reconciling is lazy per
+  workspace: when a session in a workspace is used again (a message is sent, the model
+  request is built) that workspace is aligned with the current configuration, at most
+  once per 15 seconds per workspace — so many recorded workspaces never cause a full
+  sweep.
 - **Linux**: `bwrap` is extended with `--bind <root> <root>`.
 - **macOS**: core wraps a confined command as
   `sandbox-exec -p <SBPL profile> -- <original command>`. The provider appends

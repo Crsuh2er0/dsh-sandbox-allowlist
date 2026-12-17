@@ -22,7 +22,9 @@ DSH 沙箱允许写哪里 = 允许清单（allow-list）。本插件向清单**�
   **撤销即回收**：从配置中删除目录会触发自动对账，把之前写入该目录树（含子目录）
   的写 ACE 一并移除——无需任何手工清理。对账清单持久化在
   `$DSH_HOME/sandbox-allowlist-grants.json`，即使进程离线时改过配置，下次启动
-  也会自动补齐回收。
+  也会自动补齐回收。对账按工作区惰性触发：某个工作区的会话再次被使用时（发送消息、
+  构建模型请求）即对齐一次当前配置，同一工作区最多每 15 秒一次——工作区再多也不会
+  一次性全量对账。
 - **Linux**：`bwrap` 追加 `--bind <root> <root>`。
 - **macOS**：core 把受限命令包成 `sandbox-exec -p <SBPL profile> -- <原命令>`。
   provider 在 core 的 `runnerArgv()` 钩子里向 profile 末尾追加

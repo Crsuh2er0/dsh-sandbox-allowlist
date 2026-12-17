@@ -161,7 +161,8 @@ const globalDir = mktemp('dsh-session-dirs-global-')
 
 const ctx = new Context()
 ctx.provide('sessionProjections', { register() { return { stateOf: () => undefined } }, stateOf: () => undefined })
-ctx.provide('systemPrompt', { context() { return () => {} } })
+const promptSpecs = []
+ctx.provide('systemPrompt', { context(spec) { promptSpecs.push(spec); return () => {} } })
 ctx.provide('fileUploads', { registerAgentResolver() {} })
 let routeSpec = null
 ctx.provide('webServer', { register(spec) { routeSpec = spec; return () => {} } })
@@ -263,6 +264,30 @@ assert.ok(!(resolvedBad.extraRoots ?? []).some((root) => canon(root).toLowerCase
     policy._reconcile = originalReconcile
   }
   assert.equal(policy._sessionDirsData().sessions['sess-clear'], undefined, 'clearing drops the sidecar record')
+}
+
+// Alignment on user activity: building the model prompt (the user sent a
+// message in the session) reconciles the session's workspace against the
+// current Config, throttled so a burst of turns costs one pass.
+{
+  const rootsContext = promptSpecs.find((spec) => spec.name === 'sandbox:allowlist')
+  assert.ok(rootsContext, 'the trusted-roots prompt section is registered')
+  policy._alignedAt.clear() // ignore the startup seed for this check
+  const calls = []
+  const originalReconcile = policy._reconcile
+  policy._reconcile = (root) => { calls.push(root); return Promise.resolve() }
+  try {
+    rootsContext.text({ agent: { session: sessionA } })
+    rootsContext.text({ agent: { session: sessionA } })
+  } finally {
+    policy._reconcile = originalReconcile
+  }
+  if (process.platform === 'win32') {
+    assert.equal(calls.length, 1, 'the first prompt build aligns the workspace; the next one is throttled')
+    assert.equal(canon(calls[0]).toLowerCase(), canon(wsA).toLowerCase(), 'the alignment targets the session workspace root')
+  } else {
+    assert.equal(calls.length, 0, 'nothing to align off win32 (no ACE materialization)')
+  }
 }
 
 // Persist-failure rollback (the fail-open guard): a save that never reached
