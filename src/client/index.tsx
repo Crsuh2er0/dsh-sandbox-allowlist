@@ -313,7 +313,8 @@ export function currentNoRead(form: FormController | null): SavedNoReadRule[] {
 
 /**
  * 返回非法原因（词典键 + 参数），null 表示通过（浏览器侧轻量镜像
- * lib/patterns.mjs 的拒绝规则）。
+ * lib/patterns.mjs 的拒绝规则：非绝对路径、静态前缀落在文件系统根、
+ * 以及锚定过宽的 `**`）。
  */
 export function validateDirPattern(raw: string): { key: string; params?: Record<string, string | number> } | null {
   if (typeof raw !== 'string') return { key: 'validate.notString' }
@@ -321,8 +322,9 @@ export function validateDirPattern(raw: string): { key: string; params?: Record<
   if (value.length === 0) return { key: 'validate.empty' }
   const isAbsolute = /^[A-Za-z]:[\\/]/u.test(value) || /^[\\/]/u.test(value)
   if (!isAbsolute) return { key: 'validate.notAbsolute', params: { value } }
-  const withoutSep = value.replace(/[\\/]+$/u, '')
-  if (withoutSep.length === 0 || /^[A-Za-z]:$/u.test(withoutSep)) {
+  const firstMeta = value.search(/[*?]/u)
+  const staticPrefix = (firstMeta === -1 ? value : value.slice(0, firstMeta)).replace(/[\\/]+$/u, '')
+  if (staticPrefix.length === 0 || /^[A-Za-z]:$/u.test(staticPrefix)) {
     return { key: 'validate.rootPath', params: { value } }
   }
   if (value.includes('**')) {

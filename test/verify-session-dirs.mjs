@@ -592,9 +592,20 @@ if (process.platform === 'win32') {
   const moveDir = mktemp('dsh-session-dirs-dir-move-')
   const saveMove = policy.setSessionDirs('sess-move', [moveDir], wsA)
   assert.equal(saveMove.ok, true, 'the moving session saves against its old workspace')
-  policy._rememberSessionWorkspace({ id: 'sess-move', header: { cwd: wsB } }, wsB)
+  const alignCalls = []
+  const originalAlign = policy._alignWorkspace
+  policy._alignWorkspace = (root, force) => { alignCalls.push({ root, force }) }
+  try {
+    policy._rememberSessionWorkspace({ id: 'sess-move', header: { cwd: wsB } }, wsB)
+  } finally {
+    policy._alignWorkspace = originalAlign
+  }
   const moveRecord = policy._sessionDirsData().sessions['sess-move']
   assert.equal(moveRecord.workspaceRoot, wsB, 'the mapping follows the session to the new root')
+  assert.ok(
+    alignCalls.some((call) => call.force === true && canon(call.root).toLowerCase() === canon(wsB).toLowerCase()),
+    'the new workspace is aligned immediately (forced)',
+  )
   await policy._reconcileTail
   const moveManifest = JSON.parse(readFileSync(policy._manifestFile, 'utf8'))
   const oldRecord = moveManifest.workspaces[wsA]

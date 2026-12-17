@@ -637,9 +637,12 @@ try {
 
   // malformed / unsafe patterns → throw with an actionable message
   assert.throws(() => expandTrustedRoots('relative/path'), /must be absolute/)
-// A volume/filesystem root would authorize the whole volume: refused for the
-// literal spelling too (the wildcard branch already refuses it).
-assert.throws(() => expandTrustedRoots(parse(process.cwd()).root), /filesystem root/)
+  // A volume/filesystem root would authorize the whole volume: refused for the
+  // literal spelling too (the wildcard branch already refuses it).
+  assert.throws(() => expandTrustedRoots(parse(process.cwd()).root), /filesystem root/)
+  // The same guard for a wildcard directly under the root (D:\*): the static
+  // prefix is the root itself, so it would expand to the whole first level.
+  assert.throws(() => expandTrustedRoots(join(parse(process.cwd()).root, '*')), /filesystem root/)
   const broadPattern = process.platform === 'win32' ? 'D:\\**\\cache' : '/srv/**'
   assert.throws(() => expandTrustedRoots(broadPattern), /anchored too broadly/)
 
