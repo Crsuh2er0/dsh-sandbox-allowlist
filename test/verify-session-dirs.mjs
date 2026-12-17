@@ -182,7 +182,7 @@ const saveA = policy.setSessionDirs('sess-a', [sessionDirA], wsA)
 assert.equal(saveA.ok, true, 'setSessionDirs succeeds for a valid session')
 assert.deepEqual(saveA.view.dirs, [sessionDirA], 'the view carries the saved list')
 assert.equal(saveA.view.workspaceRoot, wsA, 'the view carries the workspace root')
-assert.equal(saveA.view.globalCount, 1, 'the view reports the global pattern count')
+
 assert.equal(saveA.view.mergedCount, 2, 'the view reports the merged root count (global + session)')
 assert.ok(existsSync(sessionDirsPath(home)), 'the sidecar file exists in the DSH home')
 

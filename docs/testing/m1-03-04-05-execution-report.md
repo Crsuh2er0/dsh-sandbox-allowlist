@@ -141,7 +141,8 @@ after dispose: ["S-1-4-445713736-818223242:(OI)(CI)(W,D,DC)"]
 ## 7. 遗留与建议（修复阶段处置状态）
 
 1. **L3-03 跨平台验证** → **部分收口**：已新增 3c 进程内平台伪装验证，
-   win32 上「非 win32 不注册路由」契约已有可执行断言并通过；真实 POSIX 环境的完整
+   win32 上「路由跨平台注册、清单半边在处理器内拒绝」契约已有可执行断言并通过
+   （injectCalled === true + platform-unsupported 信封）；真实 POSIX 环境的完整
    挂载路径（3b）仍待在 Linux/macOS 跑一次 `npm run test:dry-mount`。
 2. **dry-mount 残留** → **已修复**：`test.mjs` 与 `dry-mount.mjs` 启动时
    清扫超过 24h 的同名前缀夹具目录；首跑 111+ → 16（余为当日新鲜夹具，将随过期清除）。
@@ -182,7 +183,7 @@ after dispose: ["S-1-4-445713736-818223242:(OI)(CI)(W,D,DC)"]
 | DEF-1 | **已修复**：`lib/client.js:2276` `setConfirmKey(null)` → `setConfirm(null)`，`src/client/index.tsx` 同步该语句（消除产物-源码漂移，保留「切过滤器关确认层」意图）；L4-04 锚点改为正向断言（点击不抛错 + 切过滤器关闭确认层 + 回位「全部」） |
 | VAR-1 | **已修复**：`normalizeRecord` 对 roots 非对象/缺 path（含非字符串 path）条目整条丢弃，与 pendingRevoke/history 容错语义对齐；L1-04 用例改断言丢弃契约 |
 | 残留（遗留 2） | **已修复**：`test.mjs` 与 `dry-mount.mjs` 启动时清扫超过 24h 的同名前缀夹具目录（阈值远大于单轮运行时长，不影响并行运行）。首跑验证：可清扫前缀残留 111+ → 16（余 8 个为当日新鲜夹具，正确保留，将随过期被后续运行清掉） |
-| L3-03（遗留 1） | **部分收口**：dry-mount 新增 3c 块——进程内临时伪装 `process.platform` 真实执行「非 win32 不注册路由」断言（win32 上不再纯跳过态）；真实 POSIX 环境的完整挂载验证（3b 路径）仍待跨平台机器跑一次 |
+| L3-03（遗留 1） | **部分收口**：dry-mount 新增 3c 块——进程内临时伪装 `process.platform` 真实执行「前缀路由跨平台注册、清单半边在处理器内返回 platform-unsupported」断言（win32 上不再纯跳过态）；真实 POSIX 环境的完整挂载验证（3b 路径）仍待跨平台机器跑一次 |
 | VAR-2 | **不修（维持契约）**：`comparablePath` 不折叠尾分隔符是现行语义，全局改变会影响 scope 判定与 fs fence 的路径比较，风险大于收益；用例规格文档已按实际契约修正 |
 | VAR-3 / VAR-4 | **文档修正**：用例规格中 fromPatterns 断言面（视图层）、宽松同判夹具方向、过滤器行数已更正为实际契约 |
 | VAR-5 / VAR-6 | **保持**：夹具/范围说明，无产品问题需要修 |

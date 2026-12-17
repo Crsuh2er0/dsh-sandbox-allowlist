@@ -236,9 +236,9 @@
   win32 机器上此块自然跳过，**不得删除**（保证跨平台机器上套件仍验证此契约）。
   win32 侧的正向断言（注册形状）已由第 5 节覆盖，勿重复。
 - **补充（3c 块，已实现）**：dry-mount 另有进程内验证——临时伪装 `process.platform`
-  调 `applyStateRoutes` 后 `finally` 还原（同步代码），使「非 win32 不注册」契约在
-  win32 机器上也有可执行断言（不再是纯跳过态）；3b 的完整挂载路径验证仍保留给
-  非 win32 环境。
+  调 `applyStateRoutes` 后 `finally` 还原（同步代码），使「前缀路由跨平台注册、
+  清单半边在处理器内返回 platform-unsupported」契约在 win32 机器上也有可执行断言
+  （不再是纯跳过态）；3b 的完整挂载路径验证仍保留给非 win32 环境。
 - **通过标准**：非 win32 上 3b 断言生效；win32 上 3b 静默跳过、3c 真实执行、套件仍绿。
 
 ## 4. 第 4 层：客户端面板 UI（`test/verify-client-editor.mjs`，跨平台）

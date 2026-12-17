@@ -10,7 +10,7 @@
 > substitution, heredoc, redirection, env prefixes, metaprogram expansion, fail-closed
 > structures, broad-rule shapes, and so on).
 >
-> **Applicable versions**: v0.1.0-beta.1 and above, adapted to dsh 0.2.0-rc.2 (the
+> **Applicable versions**: v0.2.2-beta.2 and above, adapted to dsh 0.2.0-rc.2 (the
 > single-layer `allow` semantics = permit **and carry escalation authorization**; the
 > rule selector is `pattern` (required) + optional `tool` (`bash` / `pwsh`, omitted =
 > applies to both shells); every case in this plan omits `tool`).
