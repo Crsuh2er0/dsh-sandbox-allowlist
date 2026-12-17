@@ -317,7 +317,12 @@ assert.ok(!(resolvedBad.extraRoots ?? []).some((root) => canon(root).toLowerCase
     ctx.provide('sessions', {
       list: () => [sessionA, sessionA, { id: 'sess-other', header: { cwd: wsB } }],
     })
-    await new Promise((resolve) => setTimeout(resolve, 30))
+    // Wait for the sweep instead of betting on a fixed delay.
+    const sweepDeadline = Date.now() + 2000
+    const expected = process.platform === 'win32' ? 2 : 0
+    while (calls.length < expected && Date.now() < sweepDeadline) {
+      await new Promise((resolve) => setTimeout(resolve, 10))
+    }
   } finally {
     policy._reconcile = originalReconcile
   }
@@ -577,6 +582,32 @@ const badDirs = await api('session-dirs-set', { sessionId: 'sess-a', dirs: 'nope
 assert.equal(badDirs.ok, false, 'a non-array dirs payload is rejected')
 assert.equal(badDirs.error.code, 'bad-payload')
 
+// The HTTP entry surfaces the policy's own refusals too (never a silent
+// success): a malformed id and an over-long list come back as failures.
+const badIdCharset = await api('session-dirs-set', { sessionId: 'a/b', dirs: [] })
+assert.equal(badIdCharset.ok, false, 'a path-like session id is refused by the API')
+assert.equal(badIdCharset.error.code, 'session-dirs-failed')
+{
+  const originalReconcile = policy._reconcile
+  policy._reconcile = () => Promise.resolve() // isolate the cap checks from the ACL machinery
+  try {
+    const overCap = await api('session-dirs-set', {
+      sessionId: 'sess-a',
+      dirs: Array.from({ length: MAX_SESSION_DIRS + 1 }, (_, i) => `D:\\OverApi\\dir${i}`),
+    })
+    assert.equal(overCap.ok, false, 'an over-long list is refused by the API')
+    assert.equal(overCap.error.code, 'session-dirs-failed')
+    assert.match(String(overCap.error.message), /too many directories/, 'the API error carries the cap reason')
+    const exactCap = await api('session-dirs-set', {
+      sessionId: 'sess-exact',
+      dirs: Array.from({ length: MAX_SESSION_DIRS }, (_, i) => `D:\\Exact\\dir${i}`),
+    })
+    assert.equal(exactCap.ok, true, 'exactly the cap is accepted')
+  } finally {
+    policy._reconcile = originalReconcile
+  }
+}
+
 // A real save through the API: replace the list, the view refreshes.
 const setEnvelope = await api('session-dirs-set', { sessionId: 'sess-a', dirs: [sessionDirA, globalDir], sessionCwd: wsA })
 assert.equal(setEnvelope.ok, true, 'session-dirs-set succeeds')
@@ -630,14 +661,20 @@ assert.ok(!ctxNone.roots.some((root) => canon(root).toLowerCase() === canon(sess
     // If inject semantics ever changed to re-run, this would double-register
     // and `captured[0]` would silently cover only half the evidence.
     policy._registerCommandGate(ctx)
-    await new Promise((resolve) => setTimeout(resolve, 20)) // ctx.inject callback window
+    // Wait for the inject callback instead of betting on a fixed delay.
+    const injectDeadline = Date.now() + 2000
+    while (captured.length === 0 && Date.now() < injectDeadline) {
+      await new Promise((resolve) => setTimeout(resolve, 10))
+    }
     const decision = await ctx.waterfall(ctx, 'tools/pre-execute', {
       name: 'bash',
       agent: { session: sessionA },
       arguments: { command: 'echo hello' },
     }, () => Promise.resolve({ kind: 'allow' }))
-    assert.ok(captured.length > 0, 'the gate called the context provider')
-    assert.equal(captured[0], sessionA, 'the injected getContext closure forwards the event session')
+    assert.ok(captured.length >= 1, 'the gate called the context provider')
+    // every() rather than [0]: a duplicate registration would otherwise hide
+    // half of the evidence.
+    assert.ok(captured.every((session) => session === sessionA), 'the injected getContext closure forwards the event session')
     assert.ok(decision, 'the dispatch completes with a decision')
   } finally {
     policy._commandContext = original

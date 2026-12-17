@@ -1398,9 +1398,10 @@ const STATE_KINDS: StateKind[] = ['granted', 'failed', 'pending', 'revoked']
  * （一闪而过 ≈ 没点上）。 */
 const BUSY_MIN_MS = 700
 
-/** 宽松路径同判（分隔符方向与大小写不敏感）：仅用于确认 host 返回的
- * current 是否真的解析到了本会话 cwd——host 端 realpath 后盘符/分隔符形态
- * 可能与客户端拿到的 cwd 字符串不同。 */
+/** 宽松路径同判（分隔符方向与大小写不敏感，跨平台一律折叠大小写）：
+ * 仅用于确认 host 返回的 current 是否真的解析到了本会话 cwd——host 端
+ * realpath 后盘符/分隔符形态可能与客户端拿到的 cwd 字符串不同。故意比
+ * comparablePath 宽松：这里只做回显确认，误判代价仅是选中一个空工作区。 */
 function samePath(actual: any, expected: string): boolean {
   if (typeof actual !== 'string' || actual === '' || typeof expected !== 'string' || expected === '') return false
   return actual.replace(/[\\/]+/g, '/').toLowerCase() === expected.replace(/[\\/]+/g, '/').toLowerCase()

@@ -122,6 +122,11 @@ and save.
   to the grants manifest, keyed by session id). It is not Config: the settings
   page owns the global list, the session panel owns the session list, and the
   two never override each other.
+- **Retention and limits**: a record is deleted when the session's list is
+  cleared; deleting the session itself does not reclaim its record (nothing
+  subscribes to session deletion yet), so the sidecar keeps that entry. Two DSH
+  instances sharing one `$DSH_HOME` overwrite the whole table: the last write
+  wins. Deleting the sidecar resets the whole layer.
 - **Model visibility**: the authorization context the model receives renders
   the CURRENT session's merged result, and the count is what actually applies
   to this session (revoked directories are excluded).
