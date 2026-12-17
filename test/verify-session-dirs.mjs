@@ -471,6 +471,52 @@ console.log('3. ACL accounting covers session directories per workspace')
 // section 3 needs the state view to check the panel's merged coverage.
 const api = createApiHandler(policy)
 
+// The HTTP adapter is the panel's only network entry: exercise its boundaries
+// through the registered prefix handler, not just the pure dispatcher.
+{
+  const makeReq = (method, url, body) => {
+    const chunks = body === undefined ? [] : [Buffer.from(body, 'utf8')]
+    return {
+      method,
+      url,
+      async *[Symbol.asyncIterator]() { for (const chunk of chunks) yield chunk },
+    }
+  }
+  const makeRes = () => {
+    const captured = { statusCode: undefined, headers: {}, body: '' }
+    return {
+      captured,
+      setHeader(name, value) { captured.headers[name] = value },
+      set statusCode(value) { captured.statusCode = value },
+      get statusCode() { return captured.statusCode },
+      end(text) { captured.body = String(text) },
+    }
+  }
+  const callHttp = async (method, url, body) => {
+    const res = makeRes()
+    await routeSpec.handler(makeReq(method, url, body), res)
+    return { statusCode: res.captured.statusCode, headers: res.captured.headers, envelope: JSON.parse(res.captured.body) }
+  }
+  const prefix = '/sandbox-allowlist/api'
+
+  const refused = await callHttp('GET', prefix + '/state')
+  assert.equal(refused.envelope.ok, false, 'a non-POST request is refused')
+  assert.equal(refused.envelope.error.code, 'bad-method', 'the refusal names the method contract')
+  assert.equal(refused.statusCode, undefined, 'the adapter never sets a status (HTTP stays 200)')
+
+  const served = await callHttp('POST', prefix + '/session-dirs', JSON.stringify({ sessionId: 'sess-a' }))
+  assert.equal(served.envelope.ok, true, 'a POST is dispatched to the API handler')
+  assert.equal(served.headers['content-type'], 'application/json; charset=utf-8', 'the envelope is served as JSON')
+
+  const badJson = await callHttp('POST', prefix + '/state', '{not json')
+  assert.equal(badJson.envelope.ok, false, 'invalid JSON is reported in the envelope, not thrown')
+  assert.match(String(badJson.envelope.error.message), /not valid JSON/, 'the error names the parse failure')
+
+  const tooBig = await callHttp('POST', prefix + '/session-dirs', JSON.stringify({ sessionId: 'x'.repeat(1024 * 1024 + 10) }))
+  assert.equal(tooBig.envelope.ok, false, 'an oversized body is refused')
+  assert.match(String(tooBig.envelope.error.message), /too large/, 'the error names the size limit')
+}
+
 // A Config removal is not a user revocation: an older manifest may still carry
 // a config-removed history entry, but the panel view lists only exclusions
 // (the ones the restore action can act on). Guarded by platform: the manifest
@@ -566,6 +612,7 @@ console.log('4. state API: session-dirs view/set + platform gate')
 
 assert.ok(routeSpec, 'the state route registered on every platform (session-dirs half)')
 assert.equal(routeSpec.path, '/sandbox-allowlist/api')
+
 
 const viewEnvelope = await api('session-dirs', { sessionId: 'sess-a', sessionCwd: wsA })
 assert.equal(viewEnvelope.ok, true, 'the session-dirs view returns an ok envelope')
@@ -674,6 +721,7 @@ assert.ok(!ctxNone.roots.some((root) => canon(root).toLowerCase() === canon(sess
       agent: { session: sessionA },
       arguments: { command: 'echo hello' },
     }, () => Promise.resolve({ kind: 'allow' }))
+    assert.equal(captured.length, 1, 'exactly one registration ran (the premise of this block)')
     assert.ok(captured.length >= 1, 'the gate called the context provider')
     // every() rather than [0]: a duplicate registration would otherwise hide
     // half of the evidence.

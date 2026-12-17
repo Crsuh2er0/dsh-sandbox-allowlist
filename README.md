@@ -2,7 +2,8 @@
 
 [English](README.en.md) ｜ 简体中文
 
-DSH（DeepSeek Harness）沙箱扩展插件：在官方沙箱之上增加三类可配置权限规则，
+DSH（DeepSeek Harness）沙箱扩展插件：在官方沙箱之上增加可配置的权限规则，
+（三类全局规则 + 会话级授权目录），
 全部经官方插件机制挂载，**不修改任何官方包代码**。
 
 | 规则 | 解决什么问题 | 一句话 |
@@ -113,7 +114,7 @@ dsh plugin --profile web add /tmp/pkg/dsh-sandbox-allowlist-*.tgz
 
 | 文档 | 内容 |
 |---|---|
-| [权限规则指南](docs/guides/permission-rules.md)（[EN](docs/guides/permission-rules.en.md)） | 三类规则的完整语法、语义、场景与排障 |
+| [权限规则指南](docs/guides/permission-rules.md)（[EN](docs/guides/permission-rules.en.md)） | 权限规则（含会话级授权目录）的完整语法、语义、场景与排障 |
 | [架构与安全边界](docs/guides/architecture.md)（[EN](docs/guides/architecture.en.md)） | 工作原理、安全边界、已知限制 |
 | [开发与测试](docs/development.md)（[EN](docs/development.en.md)） | 测试套件、构建部署、内部契约、包结构 |
 | [权限配置测试计划](docs/testing/test-plan-permissions.md)（[EN](docs/testing/test-plan-permissions.en.md)） | 会话内端到端验证脚本 |

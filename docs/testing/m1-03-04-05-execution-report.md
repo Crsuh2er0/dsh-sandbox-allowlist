@@ -104,6 +104,10 @@
 
 ## 4. 回归门最终输出（收尾轮，八条全绿）
 
+> 本节是执行轮的历史记录。现行回归门已扩充为 9 套件（新增 `test:session-dirs`，
+> 命令矩阵现为 52 行），以 [test-plan-permissions.md](test-plan-permissions.md) §2
+> 为准。
+
 ```
 dsh-sandbox-allowlist: all checks passed          (npm test)
 verify-client-editor: all checks passed           (test:client)

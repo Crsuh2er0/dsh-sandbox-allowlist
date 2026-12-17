@@ -2,7 +2,8 @@
 
 English ｜ [简体中文](README.md)
 
-A DSH (DeepSeek Harness) sandbox extension plugin: three kinds of configurable
+A DSH (DeepSeek Harness) sandbox extension plugin: configurable permission rules
+(three global rule kinds plus per-session authorized directories),
 permission rules on top of the official sandbox, all mounted through the official
 plugin mechanism — **no official package code is modified**.
 
@@ -132,7 +133,7 @@ For the mechanics, security design and the reconcile loop see
 
 | Document | Contents |
 |---|---|
-| [Permission rules guide](docs/guides/permission-rules.en.md) ([中文](docs/guides/permission-rules.md)) | full syntax, semantics, scenarios and troubleshooting for the three rule kinds |
+| [Permission rules guide](docs/guides/permission-rules.en.md) ([中文](docs/guides/permission-rules.md)) | full syntax, semantics, scenarios and troubleshooting for the permission rules (per-session directories included) |
 | [Architecture and security boundaries](docs/guides/architecture.en.md) ([中文](docs/guides/architecture.md)) | how it works, security boundaries, known limitations |
 | [Development and testing](docs/development.en.md) ([中文](docs/development.md)) | test suites, build and deployment, internal contracts, package layout |
 | [Permission configuration test plan](docs/testing/test-plan-permissions.en.md) ([中文](docs/testing/test-plan-permissions.md)) | in-session end-to-end validation script |
