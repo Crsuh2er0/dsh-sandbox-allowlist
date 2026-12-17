@@ -71,7 +71,7 @@ state-routes 契约。已含：运行期授权即时落盘回归锚（2b）、v1
 
 | ID | 状态 | 用例 | 断言要点 |
 |---|---|---|---|
-| L2-01 | [核实] | v1 迁移条目 `grantedAt` 补记 | 预置 v1 清单（含配置仍覆盖 + 配置已不含两类路径）→ 首次对账后：覆盖路径 `grantedAt` 从 null 变为有效时间且不再显示为 null；未覆盖路径 ACE 真实剥离、进 history(origin=config-removed)。若 4a 已断言 grantedAt 补记则只补缺失侧 |
+| L2-01 | [核实] | v1 迁移条目 `grantedAt` 补记 | 预置 v1 清单（含配置仍覆盖 + 配置已不含两类路径）→ 首次对账后：覆盖路径 `grantedAt` 从 null 变为有效时间且不再显示为 null；未覆盖路径 ACE 真实剥离后直接离开记账（**不入 history**：配置删除不是用户撤销；旧清单里残留的 config-removed 历史由视图层过滤隐藏）。若 4a 已断言 grantedAt 补记则只补缺失侧 |
 | L2-02 | [补齐] | 损坏清单自愈 | 预置非法 JSON 清单 → 挂载 → 首次对账 → 视图重建出配置内目录记录、文件被重写为合法 v2 |
 | L2-03 | [补齐] | 假账纠正链路 | 手工构造「账面 granted 但目录无 ACE」（如先授权再于非受限终端剥 ACE，或直接改清单指向新目录）→ 走 API `revoke`（对无 ACE 目录剥离应为幂等成功）→ `restore` → 断言拿到带新 `grantedAt` 的 granted，或如实转 failed 且 error 可读 |
 | L2-04 | [补齐] | failed 行的「重试授权」真实路径 | 对不可写目录（ACL 拒绝）授权 → `status=failed` 且 error 入账 → 修 ACL → API `grant` → granted + 新 `grantedAt`。注意制造不可写目录的方式要在清理钩子里还原 ACL |

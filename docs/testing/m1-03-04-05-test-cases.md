@@ -105,7 +105,8 @@
   - 文件 `version === 2`（迁移写回，同 4a）；
   - `rootCovered`：仍在 `roots`，`status === 'granted'`，`grantedAt` 从 `null` 变为合法 ISO 串
     （`!Number.isNaN(new Date(grantedAt).getTime())`）——补记确认时间；
-  - `rootGone`：已离开 `roots`，出现在 `history`，`origin === 'config-removed'`；
+  - `rootGone`：已离开 `roots`，且 `history` 中**没有**其记录（配置删除不是用户撤销，
+    对账直接删除记账；旧清单残留的 `config-removed` 历史由视图层过滤隐藏）；
   - （ACE 侧，环境允许时）`rootGone` 目录 DACL 上无工作区 SID ACE。本环境子进程输出捕获
     可能受限（文件头注 2 节的说明），故此断言标记为「尽力而为」：可用 `lib/acl-scan.mjs`
     的 `readDaclBatch([rootGone])`（其内部 spawn PowerShell 捕获输出，4b/4c/5 的真实剥离

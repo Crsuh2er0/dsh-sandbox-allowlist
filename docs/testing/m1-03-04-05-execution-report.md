@@ -33,7 +33,7 @@
 | L1-04 | 通过 [新] | 容错矩阵七组：roots 非对象项收敛、pendingRevoke/history 缺字段补齐与缺 path 丢弃、origin 非法回退 config-removed、attempts 非数字归 0（有限小数透传）、sid/updatedAt 非字符串丢弃、垃圾工作区值 → 空记录 + needsWriteBack | 经 `loadManifest` 公共入口驱动；VAR-1 |
 | L1-05 | 通过 [新] | 三处排除命中（roots 活标记 / pendingRevoke / history，origin=excluded）+ config-removed 对照不命中 + 路径同判 | VAR-2（尾分隔符不折叠） |
 | L1-06 | 通过 [新] | 目标目录自动创建、无 `.tmp` 残留、`needsWriteBack` 不落盘、rename 覆盖同名 `.tmp` | 不 mock fs，断言两步写的可观测效果 |
-| L2-01 | 通过 [新]（4f） | v1 双路径：仍覆盖路径 `grantedAt` 从 null 补记为合法时间；配置已不含路径离开 roots、入 history(origin=config-removed) | VAR-5（ACE 侧降级说明） |
+| L2-01 | 通过 [新]（4f） | v1 双路径：仍覆盖路径 `grantedAt` 从 null 补记为合法时间；配置已不含路径离开 roots（原记录为入 history(origin=config-removed)，**语义后改为直接删除记账**，见下方 VAR-5 注） | VAR-5（ACE 侧降级说明） |
 | L2-02 | 通过 [新]（4g） | 非法 JSON 清单 → 首次对账重写合法 v2、记录重建（granted + grantedAt）、无幽灵 pendingRevoke/history | VAR-3（fromPatterns 断言面在视图层） |
 | L2-03 | 通过 [新]（4h） | 假账纠正：真实剥离原语制造账实不符 → API revoke 幂等成功入史 → restore 重物化，grantedAt 不早于旧值 | 对应真机验收 A5 的自动化面 |
 | L2-04 | 通过 [新]（4i） | failed 记账（status/error/errorAt/attempts）→ 修复 → API grant → granted + 新 grantedAt + error/errorAt 归 null + attempts 归 0 | 夹具降级为方案 B（接缝），VAR-6 |
@@ -93,8 +93,10 @@
   「2 granted」实为 1（roots 内 excluded 行渲染为 pending 类），按实际 kind 断言。
   **→ 用例规格已修正（夹具方向 + 过滤器行数）。**
 - **VAR-5**：计划 L2-01「未覆盖路径 ACE 真实剥离」——v1 夹具从未物化过 ACE，可断言的
-  是真实剥离原语（未打桩）对「目录存在但无命中 ACE」的幂等成功及其记账效果（入史
-  config-removed）。ACE 物化侧由 dry-mount 主段（第 2 节）与 L6-01 roundtrip 覆盖。
+  是真实剥离原语（未打桩）对「目录存在但无命中 ACE」的幂等成功及其记账效果。**语义
+  变更**：当时记录为入史 config-removed；现已改为配置删除直接删除记账、不入史（配置删除
+  不是用户撤销），dry-mount 4f 的断言同步更新。ACE 物化侧由 dry-mount 主段（第 2 节）
+  与 L6-01 roundtrip 覆盖。
 - **VAR-6**：计划 L2-04 方案 A（真实 ACL 夹具）在非提升环境不可确定性构造：自建目录的
   所有者隐式持有 WRITE_DAC，grant 不会失败；而收权（去继承/拒 WDAC）后清理路径自身
   被锁、必留残留。降级为方案 B（`_grants` 接缝注入失败/成功 grant），真实 Win32 错误
