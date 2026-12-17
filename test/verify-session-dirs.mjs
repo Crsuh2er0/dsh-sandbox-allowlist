@@ -320,6 +320,34 @@ assert.ok(!(resolvedBad.extraRoots ?? []).some((root) => canon(root).toLowerCase
   }
 }
 
+// A failed alignment pass must retry on the next activity: the throttle stamp
+// is written only after the reconcile succeeds.
+{
+  const rootsContext = promptSpecs.find((spec) => spec.name === 'sandbox:allowlist')
+  policy._alignedAt.clear()
+  const retryCalls = []
+  let failing = true
+  const originalReconcile = policy._reconcile
+  policy._reconcile = () => {
+    retryCalls.push(1)
+    if (failing) { failing = false; return Promise.reject(new Error('simulated reconcile failure')) }
+    return Promise.resolve()
+  }
+  try {
+    rootsContext.text({ agent: { session: sessionA } })
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    rootsContext.text({ agent: { session: sessionA } })
+    await new Promise((resolve) => setTimeout(resolve, 0))
+  } finally {
+    policy._reconcile = originalReconcile
+  }
+  if (process.platform === 'win32') {
+    assert.equal(retryCalls.length, 2, 'a failed alignment is retried on the next activity')
+  } else {
+    assert.equal(retryCalls.length, 0, 'nothing to align off win32')
+  }
+}
+
 // Persist-failure rollback (the fail-open guard): a save that never reached
 // the disk must not leave the authorization in memory. The target is blocked
 // by a regular FILE where a directory is expected, so saveSessionDirs throws
@@ -378,6 +406,16 @@ if (process.platform === 'win32') {
   const historyPaths = (view.value.workspaces[wsA].history || []).map((entry) => entry.path)
   assert.equal(historyPaths.includes('D:\\Demo\\ConfigGone'), false, 'a config-removed record is not shown as a revocation')
   assert.equal(historyPaths.includes('D:\\Demo\\UserRevoked'), true, 'a user exclusion stays listed (restorable)')
+
+  // The durable registry outlives the audit history: a registry-only exclusion
+  // still shows as a restorable row (never a path the policy refuses while the
+  // panel hides it).
+  record.excluded.push('D:\\Demo\\Durable')
+  const durableView = await api('state', { sessionCwd: wsA })
+  assert.ok(
+    (durableView.value.workspaces[wsA].history || []).some((entry) => entry.path === 'D:\\Demo\\Durable'),
+    'a registry-only exclusion is shown as a restorable row',
+  )
 }
 
 if (process.platform === 'win32') {
@@ -512,6 +550,18 @@ assert.ok(!ctxNone.roots.some((root) => canon(root).toLowerCase() === canon(sess
   } finally {
     policy._commandContext = original
   }
+}
+
+// A workspace record carrying only the durable exclusion is never pruned: the
+// exclusion is authorization state, not audit residue.
+{
+  const pruneWs = mktemp('dsh-session-dirs-prune-ws-')
+  const pruneRecord = policy._manifestFor(pruneWs)
+  pruneRecord.excluded.push('D:\\Demo\\Durable')
+  policy._persistGranted(pruneWs)
+  const persisted = JSON.parse(readFileSync(policy._manifestFile, 'utf8'))
+  assert.ok(persisted.workspaces[pruneWs], 'a record carrying only an exclusion is not pruned')
+  assert.deepEqual(persisted.workspaces[pruneWs].excluded, ['D:\\Demo\\Durable'], 'the exclusion is persisted')
 }
 
 await fiber.dispose()

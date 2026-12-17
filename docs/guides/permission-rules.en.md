@@ -1,5 +1,9 @@
 # dsh-sandbox-allowlist — guide to the three permission rule kinds
 
+> Language: English ｜ [简体中文](permission-rules.md)
+>
+> Applies to `v0.2.2-beta.2`, compatibility baseline dsh `0.2.0-rc.2`.
+
 > English translation based on the contribution by Bernd Weymann
 > ([@weymann](https://github.com/weymann)), with subsequent modifications by this
 > repository.
@@ -116,6 +120,15 @@ and save.
   the authorization manifest (ACE accounting view) is served on Windows only,
   and on other platforms the panel shows a note while the session card keeps
   working.
+- **Revoke and restore**: revoking a directory in the manifest (with confirmation)
+  strips its write ACE and **persistently excludes** it — the configuration keeps
+  the directory, yet it is not re-authorized, even after a restart; only restore
+  lifts it, and restore requires the directory to still be covered by the current
+  configuration (global or session). The exclusion is stored separately from the
+  audit history, so the history cap cannot drop it.
+- **Config removal is not a revocation**: deleting a directory from the
+  configuration deletes its record (it never shows up as "revoked"); "revoked"
+  means only an entry the user revoked in the panel and can restore.
 
 > Scenario: an integration-test session needs temporary writes under a logs
 > directory (example placeholder path — replace it with your real directory)
@@ -510,6 +523,7 @@ restrictions no longer apply — consistent with the write sandbox.
 | I configured rules, so why is it still prompting? | Look at the `[sandbox-allowlist]` part of the prompt: it states **why it was not auto-approved** (which individual command, its capability class, whether it is out of bounds or read-denied); the same part also suggests a rule you could add |
 | How do I see what the engine actually decided? | Every decision is appended to `$DSH_HOME/sandbox-allowlist-decisions.jsonl` (verdict / reason / per-command capability class / whether it may escalate) |
 | Why am I asked about the same command repeatedly? | Turn it into a narrow rule (`git status*` → allow); commands you keep approving by hand also accumulate as candidate rules in `$DSH_HOME/sandbox-allowlist-proposals.json`, ready to copy |
+| Why is a revoked directory still in the configuration? | Revocation is a runtime exclusion (persisted in the grants sidecar) and never edits the configuration; restore lifts it, and restore requires the directory to still be covered by the configuration |
 | I want to allow `git status` but stop `git push`? | Use two narrow pattern rules: `git status*` → allow written first, `git push*` → ask written after; rules are "the last match wins", so put finer rules later |
 
 Companion documents: the [README](../../README.md) (installation / quick start),
