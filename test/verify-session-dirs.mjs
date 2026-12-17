@@ -278,6 +278,7 @@ assert.ok(!(resolvedBad.extraRoots ?? []).some((root) => canon(root).toLowerCase
   policy._reconcile = (root) => { calls.push(root); return Promise.resolve() }
   try {
     rootsContext.text({ agent: { session: sessionA } })
+    await new Promise((resolve) => setTimeout(resolve, 0)) // let the reconcile promise settle and stamp
     rootsContext.text({ agent: { session: sessionA } })
   } finally {
     policy._reconcile = originalReconcile

@@ -80,6 +80,8 @@ import {
   removeRootEntry,
   activeEntries,
   isExcludedPath,
+  markExcluded,
+  unmarkExcluded,
   diffGrantedV2,
   refreshFromPatterns,
   pushHistory,
@@ -299,6 +301,34 @@ assert.match(denyReason('bash', 'rm -rf /'), /deny rule/)
         path: 'D:\\X', status: 'granted', grantedAt: null, fromPatterns: [], triggeredBy: '',
         excluded: false, error: null, errorAt: null, attempts: 0,
       })
+
+      // The durable exclusion registry outlives the FIFO-capped history: an
+      // evicted audit entry must never lift a user's revocation.
+      const durable = emptyWorkspaceRecord()
+      assert.equal(markExcluded(durable, 'D:\\Keep\\Me'), true)
+      assert.equal(markExcluded(durable, 'D:\\Keep\\Me'), false, 'marking twice is idempotent')
+      for (let i = 0; i < HISTORY_LIMIT + 5; i += 1) {
+        pushHistory(durable, { path: `D:\\Noise\\${i}`, origin: 'config-removed' })
+      }
+      assert.equal(durable.history.some((entry) => entry.path === 'D:\\Keep\\Me'), false, 'the audit entry is evicted')
+      assert.equal(isExcludedPath(durable, 'D:\\Keep\\Me'), true, 'the exclusion survives the audit eviction')
+      assert.equal(unmarkExcluded(durable, 'D:\\Keep\\Me'), true)
+      assert.equal(isExcludedPath(durable, 'D:\\Keep\\Me'), false, 'restore lifts the exclusion')
+
+      // Legacy manifests seed the registry from history on load, so an upgrade
+      // never loses an exclusion that the next FIFO trim would have dropped.
+      const seedFile = join(manifestBase, 'seed.json')
+      writeFileSync(seedFile, JSON.stringify({
+        version: 2,
+        workspaces: { 'W:\\work': { roots: [], pendingRevoke: [], history: [{ path: 'D:\\Seeded', origin: 'excluded', revokedAt: null, fromPatterns: [] }] } },
+      }), 'utf8')
+      const seededManifest = loadManifest(seedFile)
+      const seededRecord = seededManifest.workspaces['W:\\work']
+      for (let i = 0; i < HISTORY_LIMIT + 5; i += 1) {
+        pushHistory(seededRecord, { path: `D:\\Noise\\${i}`, origin: 'config-removed' })
+      }
+      assert.equal(seededRecord.history.some((entry) => entry.path === 'D:\\Seeded'), false, 'the seeded audit entry is evicted')
+      assert.equal(isExcludedPath(seededRecord, 'D:\\Seeded'), true, 'the seeded exclusion survives')
     } finally {
       rmSync(manifestBase, { recursive: true, force: true })
     }
