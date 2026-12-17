@@ -394,7 +394,9 @@ function noReadDirtyCount(rows: NoReadRuleRow[], saved: SavedNoReadRule[]): numb
  * 注入，纯文本键必须先转义，两处产物的渲染行为才不会分叉。
  */
 function escapeHtml(text: string): string {
-  return text.replace(/&/gu, '&amp;').replace(/</gu, '&lt;').replace(/>/gu, '&gt;')
+  // Same shape as the bundle helper: coerce first so a non-string dictionary
+  // value cannot throw here while the runtime artifact renders it.
+  return String(text).replace(/&/gu, '&amp;').replace(/</gu, '&lt;').replace(/>/gu, '&gt;')
 }
 
 /** 小 ✕ 图标（删除按钮）。 */
@@ -1954,8 +1956,8 @@ export function makeStatePanel(t: Translate) {
               ))}
             </div>
             {/* 本会话授权目录卡片（跨平台半边）：在清单表格之上，与其失败状态
-                互不牵连。会话 id 缺省时卡片仍渲染（空列表 + 保存禁用），
-                用户能看到「本会话无独立目录」这一事实而不是空白。 */}
+                互不牵连。会话 id 缺省时卡片仍渲染（展示全局视图），但保存会被
+                服务端以 bad-payload 拒绝，用户至少能看到「本会话无独立目录」。 */}
             <div className="sabx-panel-session-dirs">
               <SessionDirsCard />
             </div>

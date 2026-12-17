@@ -398,6 +398,26 @@ assert.ok(!(resolvedBad.extraRoots ?? []).some((root) => canon(root).toLowerCase
   }
 }
 
+// The alignment maps share one key per physical workspace: another spelling of
+// the same root must not get its own throttle slot (and thus its own reconcile).
+// Windows folds case, so the uppercased path resolves to the same directory.
+if (process.platform === 'win32') {
+  policy._alignedAt.clear()
+  policy._aligning.clear()
+  const calls = []
+  const originalReconcile = policy._reconcile
+  policy._reconcile = (root) => { calls.push(root); return Promise.resolve() }
+  try {
+    policy._alignWorkspace(wsA.toUpperCase(), true)
+    policy._alignWorkspace(wsA, false)
+  } finally {
+    policy._reconcile = originalReconcile
+    policy._alignedAt.clear()
+    policy._aligning.clear()
+  }
+  assert.equal(calls.length, 1, 'the same workspace in another spelling shares one alignment slot')
+}
+
 // Persist-failure rollback (the fail-open guard): a save that never reached
 // the disk must not leave the authorization in memory. The target is blocked
 // by a regular FILE where a directory is expected, so saveSessionDirs throws
