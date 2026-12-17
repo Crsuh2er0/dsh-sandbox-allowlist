@@ -107,7 +107,9 @@ JSON（app boot 对其他文件名直接报错）。provider 行描述明确注�
 lib/policy.mjs      替换 sandbox-policy：授权目录展开 + Windows ACE 物化与撤销对账
                     （grant-manifest.mjs 持久化清单）+ 模型提示上下文 + 命令门与
                     升级审批门挂载 + noRead 禁读链路
-lib/grant-manifest.mjs  授权清单持久化（跨重启对账的可靠记忆）
+lib/grant-manifest.mjs  授权清单持久化（跨重启对账的可靠记忆，含持久排除集合）
+lib/session-dirs.mjs    会话级授权目录侧车（按会话 id 存储、归一化与上限、工作区合并）
+lib/state-routes.mjs    会话面板状态路由（清单半边的视图/撤销/恢复/重试 + 会话目录视图/保存）
 lib/acl-revoke.mjs  Windows ACE 回收原语（SDDL 读改写，icacls 在本平台不可用）
 lib/command-rules.mjs  规则引擎：pattern（整条命令 glob，程序名归一化后匹配）+ allow/ask/deny
 lib/command-structure.mjs  语句拆分器（引号/转义/双方言感知）

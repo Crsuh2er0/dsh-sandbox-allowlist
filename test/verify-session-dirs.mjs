@@ -681,6 +681,29 @@ assert.ok(!ctxNone.roots.some((root) => canon(root).toLowerCase() === canon(sess
   }
 }
 
+// A save after the session moved to another workspace reconciles the OLD root
+// too, so the ACEs materialized there are reclaimed (same semantics as
+// _rememberSessionWorkspace).
+{
+  const movedDir = mktemp('dsh-session-dirs-dir-moved-')
+  const kicks = []
+  const originalReconcile = policy._reconcile
+  policy._reconcile = (root) => { kicks.push(root); return Promise.resolve() }
+  try {
+    assert.equal(policy.setSessionDirs('sess-moved', [movedDir], wsA).ok, true, 'the session saves under the first workspace')
+    kicks.length = 0
+    assert.equal(policy.setSessionDirs('sess-moved', [movedDir], wsB).ok, true, 'the same session saves under the second workspace')
+  } finally {
+    policy._reconcile = originalReconcile
+  }
+  if (process.platform === 'win32') {
+    assert.ok(kicks.some((root) => canon(root).toLowerCase() === canon(wsB).toLowerCase()), 'the new workspace is reconciled')
+    assert.ok(kicks.some((root) => canon(root).toLowerCase() === canon(wsA).toLowerCase()), 'the previous workspace is reconciled too')
+  } else {
+    assert.equal(kicks.length, 0, 'nothing to reconcile off win32')
+  }
+}
+
 // A workspace record carrying only the durable exclusion is never pruned: the
 // exclusion is authorization state, not audit residue.
 {

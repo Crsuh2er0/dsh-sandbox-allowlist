@@ -12,7 +12,7 @@ DSH（DeepSeek Harness）沙箱扩展插件：在官方沙箱之上增加三类�
 | **命令放行** `commands` | 命令审批太烦或太松 | 按命令模式 allow / ask / deny，复合命令逐段判定 |
 | **禁读规则** `noRead` | 不想被模型读到 | 按文件名/路径 deny 硬拦，或 ask 审批后放行 |
 
-三类规则在设置页可视化编辑，保存实时生效。Windows（ACL 沙箱）与 macOS（Seatbelt）
+四类规则：会话授权目录在会话面板配置，其余三类在设置页可视化编辑，保存实时生效。Windows（ACL 沙箱）与 macOS（Seatbelt）
 已在真机验证；Linux（bwrap）已实现、**尚未真机验证**。
 
 > 当前版本 `v0.2.2-beta.2`，兼容基线 dsh `0.2.0-rc.2`。
