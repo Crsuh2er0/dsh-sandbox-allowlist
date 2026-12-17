@@ -3,7 +3,7 @@
 > Language: English ｜ [简体中文](architecture.md)
 >
 > This document explains how the plugin works, its security boundaries, and its known
-> limitations. For using the three rule kinds, see the
+> limitations. For using the permission rules (per-session directories included), see the
 > [permission rules guide](permission-rules.en.md). Applies to `v0.2.2-beta.2`,
 > compatibility baseline dsh `0.2.0-rc.2`.
 
@@ -128,7 +128,7 @@ directories** to that list, in two layers:
 ## Companion documents
 
 - [Permission rules guide](permission-rules.en.md)
-  ([简体中文](permission-rules.md)) — using and troubleshooting the three rule kinds
+  ([简体中文](permission-rules.md)) — using and troubleshooting the permission rules (per-session directories included)
 - [README](../../README.en.md) ([简体中文](../../README.md)) — installation and quick start
 - [Development and testing](../development.en.md)
   ([简体中文](../development.md)) — tests, build and internal contracts

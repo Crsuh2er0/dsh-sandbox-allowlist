@@ -94,17 +94,18 @@ cp <DSH_HOME>/settings.yaml <DSH_HOME>/settings.yaml.bak-permtest
 
 ---
 
-## 2. 阶段 A —— 仓库自检（离线，8 套件）
+## 2. 阶段 A —— 仓库自检（离线，9 套件）
 
 在 `<repo>` 下执行（自带测试自管理临时文件，无需测试目录）：
 
 ```bash
 npm test && npm run test:dry-mount && npm run test:patch \
   && npm run test:command-gate && npm run test:approval-gate \
-  && npm run test:matrix && npm run test:read-gate && npm run test:client
+  && npm run test:matrix && npm run test:read-gate && npm run test:client \
+  && npm run test:session-dirs
 ```
 
-**通过标准**：8 个套件全部通过；`test:matrix` 输出 `44 rows, 0 mismatches`；
+**通过标准**：9 个套件全部通过；`test:matrix` 输出 `52 rows checked`；
 `test:patch` 需先设 `DSH_INSTALL_ANCHOR`（指向 dsh 安装内的
 `<dsh-install>/node_modules/@deepseek-ai/dsh/package.json`；未设置时套件直接
 提示并退出，这不算失败）；插件已挂载时输出包含

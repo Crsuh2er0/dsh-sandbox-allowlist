@@ -44,7 +44,7 @@
 ```bash
 npm test && npm run test:command-gate && npm run test:approval-gate \
   && npm run test:matrix && npm run test:read-gate && npm run test:client \
-  && npm run test:dry-mount
+  && npm run test:dry-mount && npm run test:session-dirs
 ```
 
 ## 3. 分层任务

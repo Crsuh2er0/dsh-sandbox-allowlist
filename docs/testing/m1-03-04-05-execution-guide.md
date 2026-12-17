@@ -28,7 +28,7 @@
 ```bash
 npm test && npm run test:command-gate && npm run test:approval-gate \
   && npm run test:matrix && npm run test:read-gate && npm run test:client \
-  && npm run test:dry-mount && npm run typecheck
+  && npm run test:dry-mount && npm run test:session-dirs && npm run typecheck
 ```
 
 记录每条命令的末行输出（如 `dry-mount: all checks passed`）作为基线证据，贴进执行报告。

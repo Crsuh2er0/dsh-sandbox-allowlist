@@ -1,4 +1,4 @@
-# dsh-sandbox-allowlist 三种权限规则使用说明
+# dsh-sandbox-allowlist 权限规则使用说明（三类规则 + 会话级授权目录）
 
 > 语言切换：[English](permission-rules.en.md) ｜ 简体中文
 >

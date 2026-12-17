@@ -2,7 +2,7 @@
 
 > 语言切换：[English](architecture.en.md) ｜ 简体中文
 >
-> 本文说明本插件的工作原理、安全边界与已知限制。三类规则的使用方法见
+> 本文说明本插件的工作原理、安全边界与已知限制。权限规则（含会话级授权目录）的使用方法见
 > [权限规则指南](permission-rules.md)。适用版本 `v0.2.2-beta.2`，兼容基线
 > dsh `0.2.0-rc.2`。
 
@@ -88,7 +88,7 @@ DSH 沙箱允许写哪里 = 允许清单（allow-list）。本插件向清单**�
 
 ## 配套文档
 
-- [权限规则指南](permission-rules.md)（[English](permission-rules.en.md)）——三类规则的使用与排障
+- [权限规则指南](permission-rules.md)（[English](permission-rules.en.md)）——权限规则（含会话级授权目录）的使用与排障
 - [README](../../README.md)（[English](../../README.en.md)）——安装与快速开始
 - [开发与测试](../development.md)（[English](../development.en.md)）——测试、构建与内部契约
 - [已知问题](../issues/ki-1-session-controller-reload-race.md)——KI-1 重载竞态的背景与处置

@@ -1,4 +1,4 @@
-# dsh-sandbox-allowlist — guide to the three permission rule kinds
+# dsh-sandbox-allowlist — permission rule guide (three rule kinds + per-session directories)
 
 > Language: English ｜ [简体中文](permission-rules.md)
 >

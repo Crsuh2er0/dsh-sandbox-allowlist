@@ -113,17 +113,18 @@ cleanup (see §6).
 
 ---
 
-## 2. Phase A — repository self-checks (offline, 8 suites)
+## 2. Phase A — repository self-checks (offline, 9 suites)
 
 Run inside `<repo>` (the tests manage their own temporary files; no test directory needed):
 
 ```bash
 npm test && npm run test:dry-mount && npm run test:patch \
   && npm run test:command-gate && npm run test:approval-gate \
-  && npm run test:matrix && npm run test:read-gate && npm run test:client
+  && npm run test:matrix && npm run test:read-gate && npm run test:client \
+  && npm run test:session-dirs
 ```
 
-**Pass criteria**: all 8 suites pass; `test:matrix` prints `44 rows, 0 mismatches`;
+**Pass criteria**: all 9 suites pass; `test:matrix` prints `52 rows checked`;
 `test:patch` requires `DSH_INSTALL_ANCHOR` to be set first (pointing into the dsh
 installation, at
 `<dsh-install>/node_modules/@deepseek-ai/dsh/package.json`; when it is unset the suite
