@@ -294,7 +294,11 @@ assert.ok(!(resolvedBad.extraRoots ?? []).some((root) => canon(root).toLowerCase
 // enumerates the live session store (never every workspace on disk) and forces
 // one reconcile per distinct workspace root.
 {
-  policy._alignedAt.clear()
+  // Seed "just aligned" so the throttle is ARMED: only the forced pass can
+  // still reconcile. Clearing the map instead would make this test pass even
+  // if force were dropped from the running-alignment sweep.
+  policy._alignedAt.set(wsA, Date.now())
+  policy._alignedAt.set(wsB, Date.now())
   const calls = []
   const originalReconcile = policy._reconcile
   policy._reconcile = (root) => { calls.push(root); return Promise.resolve() }
