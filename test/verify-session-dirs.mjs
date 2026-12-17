@@ -237,6 +237,26 @@ assert.ok(!(resolvedBad.extraRoots ?? []).some((root) => canon(root).toLowerCase
   }
 }
 
+// Clearing a session's list drops its sidecar record entirely (the sidecar must
+// not accumulate empty shells): removeSessionRecord is the cleanup path, and
+// the reconcile still targets the root the ACEs were materialized under.
+{
+  const clearDir = mktemp('dsh-session-dirs-dir-clear-')
+  const saved = policy.setSessionDirs('sess-clear', [clearDir], wsA)
+  assert.equal(saved.ok, true, 'the clear fixture saves')
+  assert.ok(policy._sessionDirsData().sessions['sess-clear'], 'the record exists after saving')
+  const originalReconcile = policy._reconcile
+  policy._reconcile = () => Promise.resolve()
+  try {
+    const cleared = policy.setSessionDirs('sess-clear', [], wsA)
+    assert.equal(cleared.ok, true, 'clearing the list succeeds')
+    assert.deepEqual(cleared.view.dirs, [], 'the cleared view is empty')
+  } finally {
+    policy._reconcile = originalReconcile
+  }
+  assert.equal(policy._sessionDirsData().sessions['sess-clear'], undefined, 'clearing drops the sidecar record')
+}
+
 console.log('3. ACL accounting covers session directories per workspace')
 
 // The API handler is created once here (section 4 exercises it further);

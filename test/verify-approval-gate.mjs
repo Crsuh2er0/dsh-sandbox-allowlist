@@ -12,7 +12,7 @@
  *   node test/verify-approval-gate.mjs
  */
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Context } from '@deepseek-ai/cordis'
@@ -282,8 +282,10 @@ const policyFiber = appCtx.plugin(PolicyPlugin, {
 })
 await policyFiber
 
-async function dispatchPre(tool, callId, command) {
-  return appCtx.waterfall(appCtx, 'tools/pre-execute', { name: tool, callId, arguments: { command } }, () => Promise.resolve({ kind: 'allow' }))
+async function dispatchPre(tool, callId, command, session) {
+  return appCtx.waterfall(appCtx, 'tools/pre-execute',
+    { name: tool, callId, agent: session === undefined ? undefined : { session }, arguments: { command } },
+    () => Promise.resolve({ kind: 'allow' }))
 }
 async function dispatchApproval(req, fallback = 'unavailable') {
   return appCtx.waterfall(appCtx, 'approval/request', req, () => Promise.resolve(fallback))
@@ -365,6 +367,28 @@ assert.ok(
 assert.equal(await dispatchApproval(escalation('call-nope')), 'unavailable', 'unknown call delegates')
 assert.equal(await dispatchApproval({ ...escalation('call-1'), toolName: 'edit' }), 'unavailable', 'non-shell tool delegates')
 
+// The escalation gate must judge the SAME session the pre-execute gate used.
+// The approval event carries no agent (see the escalation() contract above),
+// so the session is captured with the call record at pre-execute time: a
+// command writing into a session-only directory stays in scope and keeps the
+// capability baseline's auto-approval.
+const sessionOnlyDir = join(WORKSPACE, 'session-only')
+mkdirSync(sessionOnlyDir, { recursive: true })
+const gateSession = { id: 'sess-gate', header: { cwd: WORKSPACE } }
+const gatePolicy = appCtx.sandboxPolicy
+const originalReconcile = gatePolicy._reconcile
+gatePolicy._reconcile = () => Promise.resolve() // isolate the sidecar write from the ACL machinery
+try {
+  assert.equal(gatePolicy.setSessionDirs('sess-gate', [sessionOnlyDir], WORKSPACE).ok, true, 'the session-only directory saves')
+} finally {
+  gatePolicy._reconcile = originalReconcile
+}
+await dispatchPre('pwsh', 'call-sess', `mkdir "${sessionOnlyDir}"`, gateSession)
+assert.equal(
+  await dispatchApproval(escalation('call-sess')),
+  'allowed-once',
+  'the escalation judges the session captured at pre-execute time',
+)
+
 console.log('verify-approval-gate: all assertions passed')
 await policyFiber.dispose()
-
