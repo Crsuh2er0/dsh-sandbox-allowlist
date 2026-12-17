@@ -321,6 +321,10 @@ export function validateDirPattern(raw: string): { key: string; params?: Record<
   if (value.length === 0) return { key: 'validate.empty' }
   const isAbsolute = /^[A-Za-z]:[\\/]/u.test(value) || /^[\\/]/u.test(value)
   if (!isAbsolute) return { key: 'validate.notAbsolute', params: { value } }
+  const withoutSep = value.replace(/[\\/]+$/u, '')
+  if (withoutSep.length === 0 || /^[A-Za-z]:$/u.test(withoutSep)) {
+    return { key: 'validate.rootPath', params: { value } }
+  }
   if (value.includes('**')) {
     let staticLevels = 0
     const segments = value.split(/[\\/]/u).filter((s) => s.length > 0)

@@ -15,7 +15,7 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, parse } from 'node:path'
 
 import {
   hasMeta,
@@ -637,6 +637,9 @@ try {
 
   // malformed / unsafe patterns → throw with an actionable message
   assert.throws(() => expandTrustedRoots('relative/path'), /must be absolute/)
+// A volume/filesystem root would authorize the whole volume: refused for the
+// literal spelling too (the wildcard branch already refuses it).
+assert.throws(() => expandTrustedRoots(parse(process.cwd()).root), /filesystem root/)
   const broadPattern = process.platform === 'win32' ? 'D:\\**\\cache' : '/srv/**'
   assert.throws(() => expandTrustedRoots(broadPattern), /anchored too broadly/)
 

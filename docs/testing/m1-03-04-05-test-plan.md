@@ -111,7 +111,8 @@ state-routes 契约。已含：运行期授权即时落盘回归锚（2b）、v1
 ```bash
 npm test && npm run test:client && npm run test:dry-mount \
   && npm run test:command-gate && npm run test:approval-gate \
-  && npm run test:matrix && npm run test:read-gate && npm run typecheck
+  && npm run test:matrix && npm run test:read-gate \
+  && npm run test:session-dirs && npm run typecheck
 ```
 
 ## 4. 产出与报告

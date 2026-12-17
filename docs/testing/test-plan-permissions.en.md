@@ -444,7 +444,7 @@ note; a failure must include the engine reason or the prompt text):
 
 | Case | Result | Note |
 |---|---|---|
-| Phase A: 8 suites |  | matrix 44 rows 0 mismatches; test:patch output |
+| Phase A: 9 suites |  | matrix 52 rows 0 mismatches; test:patch output |
 | Phase B: probe 50/50 |  | mismatching rows include the "engine reason" |
 | C1–C6 command rules |  | one by one |
 | C7–C8 authorized directories/escalation track |  |  |

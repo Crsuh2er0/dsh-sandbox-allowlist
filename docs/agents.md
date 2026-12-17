@@ -17,7 +17,8 @@ docs/
 ├── testing/                           测试执行计划（供会话中的执行 agent 按步骤跑）
 │   └── test-plan-permissions.md / .en.md
 ├── issues/                            已知问题：背景、现场表现、处置办法
-│   └── ki-1-session-controller-reload-race.md
+│   ├── ki-1-session-controller-reload-race.md
+│   └── ki-2-orphaned-grant-cleanup.md / .en.md
 └── internal/                          内部工作文档（版本升级方案、设计原型等；
     ├── upgrade-plan-0.2.0-rc.2.md     不对用户承诺内容，不进 README 索引）
     └── config-ui-prototype.html

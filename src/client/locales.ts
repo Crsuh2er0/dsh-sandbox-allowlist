@@ -107,6 +107,7 @@ export const zh = {
   'validate.empty': '目录不能为空。',
   'validate.notAbsolute': '「{value}」不是绝对路径（需要盘符或根开始的路径）。',
   'validate.tooWide': '「{value}」锚定过宽（** 需要锚定至少一级具名目录）。',
+  'validate.rootPath': '「{value}」是文件系统根（整盘），请指定其下的目录。',
   'error.validate': '校验失败：{message}',
   'error.validateMore': '（另有 {count} 处）',
 
@@ -282,6 +283,7 @@ export const en = {
   'validate.empty': 'A directory cannot be empty.',
   'validate.notAbsolute': '"{value}" is not an absolute path (it must start with a drive letter or a root).',
   'validate.tooWide': '"{value}" is anchored too broadly (** needs at least one named directory level).',
+  'validate.rootPath': '"{value}" is a filesystem root (the whole volume); name a directory under it.',
   'error.validate': 'Validation failed: {message}',
   'error.validateMore': ' ({count} more)',
 

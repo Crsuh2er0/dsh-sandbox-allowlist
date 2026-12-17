@@ -722,7 +722,6 @@ assert.ok(!ctxNone.roots.some((root) => canon(root).toLowerCase() === canon(sess
       arguments: { command: 'echo hello' },
     }, () => Promise.resolve({ kind: 'allow' }))
     assert.equal(captured.length, 1, 'exactly one registration ran (the premise of this block)')
-    assert.ok(captured.length >= 1, 'the gate called the context provider')
     // every() rather than [0]: a duplicate registration would otherwise hide
     // half of the evidence.
     assert.ok(captured.every((session) => session === sessionA), 'the injected getContext closure forwards the event session')

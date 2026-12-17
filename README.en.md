@@ -2,10 +2,10 @@
 
 English ｜ [简体中文](README.md)
 
-A DSH (DeepSeek Harness) sandbox extension plugin: configurable permission rules
-(three global rule kinds plus per-session authorized directories),
-permission rules on top of the official sandbox, all mounted through the official
-plugin mechanism — **no official package code is modified**.
+A DSH (DeepSeek Harness) sandbox extension plugin: adds configurable permission rules
+(three global rule kinds plus per-session authorized directories) on top of the
+official sandbox, mounted entirely through the official plugin mechanism — **no
+official package code is modified**.
 
 | Rule | Problem it solves | In one line |
 |---|---|---|
