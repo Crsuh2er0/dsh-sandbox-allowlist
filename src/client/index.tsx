@@ -322,9 +322,17 @@ export function validateDirPattern(raw: string): { key: string; params?: Record<
   if (value.length === 0) return { key: 'validate.empty' }
   const isAbsolute = /^[A-Za-z]:[\\/]/u.test(value) || /^[\\/]/u.test(value)
   if (!isAbsolute) return { key: 'validate.notAbsolute', params: { value } }
-  const firstMeta = value.search(/[*?]/u)
-  const staticPrefix = (firstMeta === -1 ? value : value.slice(0, firstMeta)).replace(/[\\/]+$/u, '')
-  if (staticPrefix.length === 0 || /^[A-Za-z]:$/u.test(staticPrefix)) {
+  // Mirror the server: the static prefix ends at the first SEGMENT that carries
+  // a wildcard, and a prefix that is only the volume/root is refused.
+  const segments = value.split(/[\\/]+/u).filter((segment) => segment.length > 0)
+  const staticSegments: string[] = []
+  for (const segment of segments) {
+    if (/[*?]/u.test(segment)) break
+    staticSegments.push(segment)
+  }
+  const onlyRoot = staticSegments.length === 0
+    || (staticSegments.length === 1 && /^[A-Za-z]:$/u.test(staticSegments[0]))
+  if (onlyRoot) {
     return { key: 'validate.rootPath', params: { value } }
   }
   if (value.includes('**')) {

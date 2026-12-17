@@ -643,6 +643,10 @@ try {
   // The same guard for a wildcard directly under the root (D:\*): the static
   // prefix is the root itself, so it would expand to the whole first level.
   assert.throws(() => expandTrustedRoots(join(parse(process.cwd()).root, '*')), /filesystem root/)
+  // A meta in the FIRST segment also leaves nothing but the root as prefix.
+  for (const pattern of [join(parse(process.cwd()).root, 'a?', 'b'), join(parse(process.cwd()).root, 'too*', 'x')]) {
+    assert.throws(() => expandTrustedRoots(pattern), /filesystem root/, `${pattern} is root-anchored`)
+  }
   const broadPattern = process.platform === 'win32' ? 'D:\\**\\cache' : '/srv/**'
   assert.throws(() => expandTrustedRoots(broadPattern), /anchored too broadly/)
 

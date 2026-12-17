@@ -66,7 +66,11 @@ sandbox-allowlist:
   `danger-full-access` has no sandbox and needs no such list;
 - wildcards are lazily expanded before each call (TTL cache, tunable via `expandTtlMs`,
   5 seconds by default); missing paths are skipped with a warning (`strict: true` turns
-  that into a throw); patterns anchored at a drive/root and carrying `**` are rejected
+  that into a throw). Patterns that are REJECTED (to prevent whole-volume grants):
+ the filesystem root itself (`D:\`, `/`), a wildcard directly under it (`D:\*`, `/*`),
+ a static prefix that is only the drive or volume root (e.g. `D:\a?\b`), and `**` anchored
+ too shallowly (on POSIX at least two named segments under the root, e.g.
+ `/opt/tools/**`); the client-side validation follows the same rules; patterns
   (to prevent whole-disk walks).
 
 ### Scenario examples
