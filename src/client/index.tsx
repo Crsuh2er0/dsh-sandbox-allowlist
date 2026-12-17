@@ -1734,9 +1734,13 @@ export function makeStatePanel(t: Translate) {
     }
     // 打开期间轻量轮询：全局配置在别处（设置页 / 其它会话）改动后，清单
     // 半边的视图数秒内自动跟上，不需要关掉面板再打开。
+    // 轮询经 ref 取最新的刷新函数：词典/会话 cwd 变化后，定时器里的旧闭包
+    // 也不会把过期参数发出去（不重启定时器也能跟上）。
+    const refreshRef = useRef(refreshViews)
+    refreshRef.current = refreshViews
     useEffect(() => {
       if (!open) return undefined
-      const timer = setInterval(() => { void refreshViews() }, 5000)
+      const timer = setInterval(() => { void refreshRef.current() }, 5000)
       return () => clearInterval(timer)
     }, [open])
     const act = (endpoint: string, payload: unknown) => withBusy(async () => {

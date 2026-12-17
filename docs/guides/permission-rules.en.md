@@ -129,6 +129,12 @@ and save.
   the authorization manifest (ACE accounting view) is served on Windows only,
   and on other platforms the panel shows a note while the session card keeps
   working.
+- **Trust boundary**: the session-directory API is served by the local DSH web
+  server under the host's own authentication, and it does not check that
+  `sessionId` belongs to the caller (an HTTP handler has no session identity).
+  A process able to call it has the same power as one that edits the sidecar or
+  the profile patch file directly: the sandbox constrains the agent's file
+  access, it is not a boundary between processes of the same user.
 - **Revoke and restore**: revoking a directory in the manifest (with confirmation)
   strips its write ACE and **persistently excludes** it — the configuration keeps
   the directory, yet it is not re-authorized, even after a restart; only restore

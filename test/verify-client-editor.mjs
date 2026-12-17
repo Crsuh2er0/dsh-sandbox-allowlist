@@ -1117,10 +1117,10 @@ assert.ok(linuxRegistered.some((r) => r.spec.name === 'settings.section'), 'sett
     const u = String(url)
     calls.push({ url: u, body: options && typeof options.body === 'string' ? options.body : '' })
     if (u.endsWith('/session-dirs')) {
-      return { ok: true, json: async () => ({ ok: true, value: { sessionId: 'sess-demo', dirs: [], workspaceRoot: SESSION_CWD, mergedPatterns: [], mergedCount: 0, globalCount: 0 } }) }
+      return { ok: true, json: async () => ({ ok: true, value: { sessionId: 'sess-demo', dirs: [], workspaceRoot: SESSION_CWD, mergedPatterns: [], mergedCount: 0 } }) }
     }
     if (u.endsWith('/session-dirs-set')) {
-      return { ok: true, json: async () => ({ ok: true, value: { sessionId: 'sess-demo', dirs: [VALID_DIR], workspaceRoot: SESSION_CWD, mergedPatterns: [VALID_DIR], mergedCount: 1, globalCount: 0 } }) }
+      return { ok: true, json: async () => ({ ok: true, value: { sessionId: 'sess-demo', dirs: [VALID_DIR], workspaceRoot: SESSION_CWD, mergedPatterns: [VALID_DIR], mergedCount: 1 } }) }
     }
     return { ok: true, json: async () => ({ ok: true, value: { supported: true, current: SESSION_CWD, workspaces: {} } }) }
   }

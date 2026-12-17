@@ -384,6 +384,20 @@ assert.ok(!(resolvedBad.extraRoots ?? []).some((root) => canon(root).toLowerCase
   }
 }
 
+// The merged count is what actually applies: a revoked session directory is
+// excluded (documented as「撤销过的目录不计入」), while it stays in the list.
+{
+  const record = policy._manifestFor(wsA)
+  record.excluded.push(sessionDirA)
+  try {
+    const view = policy.sessionDirsView('sess-a', wsA)
+    assert.equal(view.dirs.includes(sessionDirA), true, 'the configured directory stays in the list')
+    assert.equal(view.mergedCount, 1, 'the revoked directory is not counted as effective')
+  } finally {
+    record.excluded = record.excluded.filter((entry) => entry !== sessionDirA)
+  }
+}
+
 // Persist-failure rollback (the fail-open guard): a save that never reached
 // the disk must not leave the authorization in memory. The target is blocked
 // by a regular FILE where a directory is expected, so saveSessionDirs throws
