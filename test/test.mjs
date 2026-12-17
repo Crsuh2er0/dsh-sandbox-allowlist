@@ -21,6 +21,7 @@ import {
   hasMeta,
   patternToRegExp,
   expandTrustedRoots,
+  dirPatternIssue,
 } from '../lib/patterns.mjs'
 import {
   normalizeCommand,
@@ -649,6 +650,14 @@ try {
   }
   const broadPattern = process.platform === 'win32' ? 'D:\\**\\cache' : '/srv/**'
   assert.throws(() => expandTrustedRoots(broadPattern), /anchored too broadly/)
+  // The shared shape guard (server + panel): invalid entries are refused
+  // instead of being stored and silently skipped later.
+  assert.equal(dirPatternIssue(join(base, 'dir')), null, 'an absolute directory passes')
+  assert.equal(dirPatternIssue('relative/path'), 'notAbsolute', 'a relative pattern is refused')
+  assert.equal(dirPatternIssue(parse(process.cwd()).root), 'rootPath', 'a filesystem root is refused')
+  assert.equal(dirPatternIssue(join(parse(process.cwd()).root, '*')), 'rootPath', 'a wildcard under the root is refused')
+  assert.equal(dirPatternIssue('  '), 'empty', 'a blank pattern is refused')
+  assert.equal(dirPatternIssue(42), 'notString', 'a non-string is refused')
 
   // ── noRead read-restriction rules ───────────────────────────────────────
   assert.deepEqual(NO_READ_ACTIONS, ['deny', 'ask'], 'no allow action by design')

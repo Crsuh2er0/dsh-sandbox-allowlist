@@ -275,6 +275,9 @@ assert.ok(!(resolvedBad.extraRoots ?? []).some((root) => canon(root).toLowerCase
 // (the panel would otherwise report success for a partial list).
 {
   const tooMany = Array.from({ length: MAX_SESSION_DIRS + 1 }, (_, i) => `D:\\Over\\dir${i}`)
+  const badShape = policy.setSessionDirs('sess-shape', ['relative/path'], wsA)
+  assert.equal(badShape.ok, false, 'a relative directory pattern is refused')
+  assert.match(String(badShape.error), /notAbsolute/, 'the refusal names the shape problem')
   const overSave = policy.setSessionDirs('sess-over-save', tooMany, wsA)
   assert.equal(overSave.ok, false, 'saving more than the cap is refused')
   assert.match(String(overSave.error), /too many directories/, 'the refusal explains the cap')
