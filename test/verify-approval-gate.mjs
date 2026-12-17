@@ -12,7 +12,7 @@
  *   node test/verify-approval-gate.mjs
  */
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Context } from '@deepseek-ai/cordis'
@@ -369,11 +369,12 @@ assert.equal(await dispatchApproval({ ...escalation('call-1'), toolName: 'edit' 
 
 // The escalation gate must judge the SAME session the pre-execute gate used.
 // The approval event carries no agent (see the escalation() contract above),
-// so the session is captured with the call record at pre-execute time: a
-// command writing into a session-only directory stays in scope and keeps the
-// capability baseline's auto-approval.
-const sessionOnlyDir = join(WORKSPACE, 'session-only')
-mkdirSync(sessionOnlyDir, { recursive: true })
+// so the session is captured with the call record at pre-execute time. The
+// directory sits OUTSIDE the session workspace, so only the session layer can
+// put it in scope: without the session the same command must delegate, with it
+// the capability baseline auto-approves the upgrade.
+const sessionOnlyDir = mkdtempSync(join(tmpdir(), 'dsh-session-only-'))
+process.on('exit', () => { try { rmSync(sessionOnlyDir, { recursive: true, force: true }) } catch { /* best effort */ } })
 const gateSession = { id: 'sess-gate', header: { cwd: WORKSPACE } }
 const gatePolicy = appCtx.sandboxPolicy
 const originalReconcile = gatePolicy._reconcile
@@ -383,6 +384,12 @@ try {
 } finally {
   gatePolicy._reconcile = originalReconcile
 }
+await dispatchPre('pwsh', 'call-sess-bare', `mkdir "${sessionOnlyDir}"`)
+assert.equal(
+  await dispatchApproval(escalation('call-sess-bare')),
+  'unavailable',
+  'without the session the out-of-workspace directory is out of scope (control case)',
+)
 await dispatchPre('pwsh', 'call-sess', `mkdir "${sessionOnlyDir}"`, gateSession)
 assert.equal(
   await dispatchApproval(escalation('call-sess')),
