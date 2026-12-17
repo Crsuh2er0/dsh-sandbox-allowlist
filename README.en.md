@@ -9,7 +9,7 @@ plugin mechanism — **no official package code is modified**.
 | Rule | Problem it solves | In one line |
 |---|---|---|
 | **Authorized directories** `allowedDirs` | the agent must write outside the workspace | trusted directories become writable as a whole — no approvals, no disabling the sandbox |
-| **Per-session directories** (session panel) | extra grants for one session only | configured per session, merged with the global list, invisible to other sessions |
+| **Per-session directories** (session panel) | extra grants for one session only | configured per session, merged with the global list; model tools and the command gate stay per session |
 | **Command rules** `commands` | command approvals are too noisy or too loose | allow / ask / deny by command pattern; compound commands are judged segment by segment |
 | **Read restrictions** `noRead` | certain things must not be read by the model | deny outright by file name/path, or allow once via ask |
 

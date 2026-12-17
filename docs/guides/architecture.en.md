@@ -18,7 +18,10 @@ directories** to that list, in two layers:
   session panel (the "session authorized directories" card), effective for that
   session only. Resolution unions the two layers: a session's authorized set =
   global patterns ∪ its own directories, and other sessions never see its
-  entries. The session layer is stored in `$DSH_HOME/sandbox-allowlist-session-dirs.json`
+  entries (isolation boundary: model visibility, the write/edit tools and the
+  command gate are per session; on Windows the ACE hangs off the workspace write
+  SID, so another session in the same workspace can still write those
+  directories from a shell). The session layer is stored in `$DSH_HOME/sandbox-allowlist-session-dirs.json`
   (a sidecar keyed by session id, next to the grants manifest); on Windows its
   ACEs are accounted under the session's workspace root and reclaimed on
   revocation.

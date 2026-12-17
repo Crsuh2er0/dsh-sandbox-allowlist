@@ -877,31 +877,41 @@ for (const key of zhKeys) {
 // Values must mirror too, not only keys: a one-sided wording change would
 // otherwise ship different copy from the two sources. Entries may span lines
 // ('a' + 'b' concatenation), so the parser joins every quoted fragment.
-const zhBlock = localesTs.split('export const en')[0]
-const tsZh = {}
-let mirrorKey = null
-let mirrorRaw = ''
-const flushMirror = () => {
-  if (mirrorKey === null) return
-  const fragments = [...mirrorRaw.matchAll(/'((?:[^'\\]|\\.)*)'/g)].map((match) => match[1].replace(/\\(.)/g, '$1'))
-  tsZh[mirrorKey] = fragments.join('')
-}
-for (const raw of zhBlock.split('\n')) {
-  const line = raw.trim()
-  const head = /^'([^']+)':/.exec(line)
-  if (head !== null) {
-    flushMirror()
-    mirrorKey = head[1]
-    mirrorRaw = line.slice(head[0].length)
-  } else if (mirrorKey !== null && line.startsWith('+')) {
-    mirrorRaw += line.slice(1)
+const parseTsDictionary = (block) => {
+  const dictionary = {}
+  let key = null
+  let raw = ''
+  const flush = () => {
+    if (key === null) return
+    const fragments = [...raw.matchAll(/'((?:[^'\\]|\\.)*)'/g)].map((match) => match[1].replace(/\\(.)/g, '$1'))
+    dictionary[key] = fragments.join('')
   }
+  for (const line of block.split('\n')) {
+    const trimmed = line.trim()
+    const head = /^'([^']+)':/.exec(trimmed)
+    if (head !== null) {
+      flush()
+      key = head[1]
+      raw = trimmed.slice(head[0].length)
+    } else if (key !== null && trimmed.startsWith('+')) {
+      raw += trimmed.slice(1)
+    }
+  }
+  flush()
+  return dictionary
 }
-flushMirror()
+const [zhBlock, enBlock] = localesTs.split('export const en')
+const tsZh = parseTsDictionary(zhBlock)
+const tsEn = parseTsDictionary(enBlock)
 assert.deepEqual(
   zhKeys.filter((key) => tsZh[key] !== ns.zh[key]),
   [],
-  'src/client/locales.ts mirrors the bundle values (not only the keys)',
+  'src/client/locales.ts mirrors the bundle zh values (not only the keys)',
+)
+assert.deepEqual(
+  Object.keys(ns.en).filter((key) => tsEn[key] !== ns.en[key]),
+  [],
+  'src/client/locales.ts mirrors the bundle en values too',
 )
 // No user-visible prose may remain hardcoded in the RENDER code — it belongs to
 // the dictionaries. The bundle's inlined dictionary block is excluded because it

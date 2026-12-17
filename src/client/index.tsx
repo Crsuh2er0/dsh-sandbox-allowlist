@@ -1564,6 +1564,7 @@ export function makeSessionDirsCard(t: Translate, sessionId: string, sessionCwd:
           className={'sabx-input sabx-mono' + (invalid[index] ? ' is-invalid' : '')}
           type="text"
           spellCheck={false}
+          disabled={saving}
           value={row.value}
           aria-label={t('sessionDirs.rowAria', { index: index + 1 })}
           placeholder={t('sessionDirs.placeholder')}
@@ -1572,6 +1573,7 @@ export function makeSessionDirsCard(t: Translate, sessionId: string, sessionCwd:
         <button
           className="sabx-icon-btn"
           type="button"
+          disabled={saving}
           aria-label={t('sessionDirs.delete')}
           title={t('sessionDirs.deleteTitle')}
           onClick={() => removeRow(index)}

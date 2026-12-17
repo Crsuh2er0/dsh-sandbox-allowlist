@@ -358,6 +358,32 @@ assert.ok(!(resolvedBad.extraRoots ?? []).some((root) => canon(root).toLowerCase
   }
 }
 
+// A reconcile already in flight must not be queued twice: that guard is what
+// keeps a slow PowerShell pass from stacking up behind the throttle.
+{
+  const rootsContext = promptSpecs.find((spec) => spec.name === 'sandbox:allowlist')
+  policy._alignedAt.clear()
+  policy._aligning.clear()
+  const calls = []
+  let release = null
+  const originalReconcile = policy._reconcile
+  policy._reconcile = (root) => {
+    calls.push(root)
+    return new Promise((resolve) => { release = resolve })
+  }
+  try {
+    rootsContext.text({ agent: { session: sessionA } })
+    rootsContext.text({ agent: { session: sessionA } })
+    assert.equal(calls.length, process.platform === 'win32' ? 1 : 0, 'a pass already in flight is not queued again')
+    if (release !== null) release()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    assert.equal(policy._aligning.size, 0, 'the in-flight guard clears when the pass settles')
+  } finally {
+    policy._reconcile = originalReconcile
+    policy._aligning.clear()
+  }
+}
+
 // Persist-failure rollback (the fail-open guard): a save that never reached
 // the disk must not leave the authorization in memory. The target is blocked
 // by a regular FILE where a directory is expected, so saveSessionDirs throws

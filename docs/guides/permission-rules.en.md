@@ -103,6 +103,12 @@ and save.
 - **Size limit**: a session carries at most 200 directories (counted after
   deduplication); saving more is refused with an error instead of silently
   dropping entries.
+- **Isolation boundary (stated honestly)**: the session layer isolates model
+  visibility, the write/edit tools and the command gate's "in scope" judgement;
+  on Windows the write ACE hangs off the **workspace** write SID, so another
+  session in the same workspace can still write those directories from a
+  sandboxed shell. For strict cross-session isolation, give the sessions
+  different workspace roots.
 - **Same syntax as the global list**: wildcards are supported (`D:\Shared\**`,
   `D:\Data\*`, ...); directories must already exist and be owned by the current
   user; validation matches the global card (invalid entries are flagged red
