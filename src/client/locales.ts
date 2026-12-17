@@ -172,8 +172,6 @@ export const zh = {
   'status.footnote': '失败与撤销失败都会自动重试；修复目录 ACL 后，可点「重试授权」立即重试。',
 
   // ── 本会话授权目录卡片（会话区面板） ────────────────────────────────────────
-  'sessionDirs.title': '本会话授权目录',
-  'sessionDirs.desc': '仅对当前会话追加的授权目录，与全局授权目录合并后一起放行；其他会话看不到这里的条目。',
   'sessionDirs.hint': '语法与全局授权目录相同：支持 D:\\Shared\\**（子树）、D:\\Data\\*（一级子目录）等通配符。保存后对本会话立即生效。',
   'sessionDirs.fieldLabel': '本会话追加的授权目录',
   'sessionDirs.empty': '本会话尚未单独授权目录，当前仅使用全局清单。',
@@ -349,8 +347,6 @@ export const en = {
   'status.footnote': 'Failed grants and failed revocations retry automatically; after repairing the directory ACL, click "Retry grant" to retry immediately.',
 
   // ── Per-session authorized directories card (session panel) ──────────────
-  'sessionDirs.title': 'Session authorized directories',
-  'sessionDirs.desc': 'Authorized directories added for this session only; they merge with the global list for this session, and other sessions never see them.',
   'sessionDirs.hint': 'Same syntax as the global authorized directories: wildcards such as D:\\Shared\\** (subtree) or D:\\Data\\* (one level of subdirectories). Saving takes effect for this session immediately.',
   'sessionDirs.fieldLabel': 'Authorized directories added for this session',
   'sessionDirs.empty': 'This session has no directories of its own yet; only the global list applies.',

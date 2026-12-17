@@ -1440,7 +1440,8 @@ export function makeSessionDirsCard(t: Translate, sessionId: string, sessionCwd:
     const [saving, setSaving] = useState(false)
     const [error, setError] = useState<string | null>(null)
     const [invalid, setInvalid] = useState<Record<number, boolean>>({})
-    // 保存成功提示：编辑/载入即清除（不靠定时器，状态可确定复现）。
+    // 保存成功提示：仅在载入与保存成功时变更；编辑期间由 pendingCount
+    // 自动隐藏（不靠定时器，状态可确定复现）。
     const [saved, setSaved] = useState(false)
     const nextIdRef = useRef(1)
     const dirtyRef = useRef(false)
@@ -1690,22 +1691,10 @@ export function makeStatePanel(t: Translate) {
       const current = next ? next.current : null
       setWs(sessionMatched && typeof current === 'string' && Object.prototype.hasOwnProperty.call(pool, current) ? current : '')
     }
-    // 会话目录视图（跨平台半边）：与清单视图分开管理，互不牵连——
-    // 非 win32 上清单半边返回 platform-unsupported，会话目录卡片照常可用。
-    const [sessionDirs, setSessionDirs] = useState<{ loading: boolean; error: string | null; view: any }>({ loading: false, error: null, view: null })
-    const loadSessionDirs = () => {
-      setSessionDirs((previous) => ({ loading: true, error: null, view: previous.view }))
-      return postStateAction('session-dirs', sessionId !== '' ? { sessionId, sessionCwd } : {})
-        .then((value: any) => { setSessionDirs({ loading: false, error: null, view: value }) })
-        .catch((cause: unknown) => {
-          const message = cause instanceof Error ? cause.message : String(cause)
-          setSessionDirs({ loading: false, error: t('sessionDirs.loadFailed', { message }), view: null })
-        })
-    }
     // 视图重取（不清确认弹层、不改过滤与工作区选中）：会话目录保存后的自动
     // 同步与打开期间的轮询共用；load 在其上再做打开态初始化。
+    // 只重取清单半边：会话目录卡片自管其视图与错误（避免同一错误显示两遍）。
     const refreshViews = async () => {
-      void loadSessionDirs()
       try {
         const sentCwd = sessionCwd !== ''
         const next = await postStateAction('state', sentCwd ? { sessionCwd } : {})
@@ -1957,8 +1946,6 @@ export function makeStatePanel(t: Translate) {
               <SessionDirsCard />
             </div>
             {data.error !== null ? <p className="sabx-panel-error" role="alert">{data.error}</p> : null}
-            {sessionDirs.error !== null && sessionDirs.view === null
-              ? <p className="sabx-panel-error" role="alert">{sessionDirs.error}</p> : null}
             <div className="sabx-panel-scroll">
               <table className="sabx-panel-table">
                 <colgroup>
