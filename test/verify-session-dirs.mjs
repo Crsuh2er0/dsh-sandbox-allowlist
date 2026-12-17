@@ -565,6 +565,10 @@ assert.ok(!ctxNone.roots.some((root) => canon(root).toLowerCase() === canon(sess
   try {
     // Re-register the gate now that `tools` is available; the effect registers
     // the pre-execute listener that calls getContext(exec.agent?.session).
+    // Premise: the first registration never ran its inject callback (no `tools`
+    // then), so exactly ONE listener exists here and `captured` has one shape.
+    // If inject semantics ever changed to re-run, this would double-register
+    // and `captured[0]` would silently cover only half the evidence.
     policy._registerCommandGate(ctx)
     await new Promise((resolve) => setTimeout(resolve, 20)) // ctx.inject callback window
     const decision = await ctx.waterfall(ctx, 'tools/pre-execute', {
