@@ -290,6 +290,31 @@ assert.ok(!(resolvedBad.extraRoots ?? []).some((root) => canon(root).toLowerCase
   }
 }
 
+// Running sessions align immediately when the plugin (re)loads: the sweep
+// enumerates the live session store (never every workspace on disk) and forces
+// one reconcile per distinct workspace root.
+{
+  policy._alignedAt.clear()
+  const calls = []
+  const originalReconcile = policy._reconcile
+  policy._reconcile = (root) => { calls.push(root); return Promise.resolve() }
+  try {
+    ctx.provide('sessions', {
+      list: () => [sessionA, sessionA, { id: 'sess-other', header: { cwd: wsB } }],
+    })
+    await new Promise((resolve) => setTimeout(resolve, 30))
+  } finally {
+    policy._reconcile = originalReconcile
+  }
+  if (process.platform === 'win32') {
+    assert.equal(calls.length, 2, 'one forced alignment per distinct running workspace')
+    assert.ok(calls.some((root) => canon(root).toLowerCase() === canon(wsA).toLowerCase()), 'the running session workspace is aligned')
+    assert.ok(calls.some((root) => canon(root).toLowerCase() === canon(wsB).toLowerCase()), 'the second running workspace is aligned')
+  } else {
+    assert.equal(calls.length, 0, 'nothing to align off win32 (no ACE materialization)')
+  }
+}
+
 // Persist-failure rollback (the fail-open guard): a save that never reached
 // the disk must not leave the authorization in memory. The target is blocked
 // by a regular FILE where a directory is expected, so saveSessionDirs throws

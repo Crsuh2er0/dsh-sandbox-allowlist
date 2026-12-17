@@ -35,8 +35,10 @@ directories** to that list, in two layers:
   process was offline are backfilled on the next start. Reconciling is lazy per
   workspace: when a session in a workspace is used again (a message is sent, the model
   request is built) that workspace is aligned with the current configuration, at most
-  once per 15 seconds per workspace — so many recorded workspaces never cause a full
-  sweep.
+  once per 15 seconds per workspace; a plugin reload (a configuration change) also
+  aligns the workspaces of **running sessions** right away (enumerated from the session
+  store, so the cost tracks running sessions, not recorded workspaces) — many recorded
+  workspaces never cause a full sweep.
 - **Linux**: `bwrap` is extended with `--bind <root> <root>`.
 - **macOS**: core wraps a confined command as
   `sandbox-exec -p <SBPL profile> -- <original command>`. The provider appends
