@@ -1439,7 +1439,7 @@ function localTimeText(value: string): string {
  * 由槽位 props 提供（面板已从 standardProps 读出），保存时连同
  * sessionCwd 一起发送，让服务端把授权记账挂到本会话的工作区根下。
  */
-export function makeSessionDirsCard(t: Translate, sessionId: string, sessionCwd: string) {
+export function makeSessionDirsCard(t: Translate, sessionId: string, sessionCwd: string, onSaved?: () => void) {
   return function SessionDirsCard() {
     const [view, setView] = useState<any>(null)
     const [rows, setRows] = useState<{ id: number; value: string }[]>([])
@@ -1533,6 +1533,8 @@ export function makeSessionDirsCard(t: Translate, sessionId: string, sessionCwd:
           dirtyRef.current = false
           setInvalid({})
           setError(null)
+          // 保存成功即通知外层面板重取视图（清单与合并计数随之刷新）。
+          if (onSaved) onSaved()
         })
         .catch((cause: unknown) => {
           const message = cause instanceof Error ? cause.message : String(cause)
@@ -1698,18 +1700,15 @@ export function makeStatePanel(t: Translate) {
           setSessionDirs({ loading: false, error: t('sessionDirs.loadFailed', { message }), view: null })
         })
     }
-    // 会话目录卡片组件（闭包捕获本面板的 sessionId / sessionCwd / 词典）。
-    // 用 useMemo 稳定引用：父级重渲染不会卸载重挂卡片，未保存编辑不丢失。
-    const SessionDirsCard = useMemo(() => makeSessionDirsCard(t, sessionId, sessionCwd), [t, sessionId, sessionCwd])
-    const load = async () => {
-      setData((previous) => ({ loading: true, error: null, view: previous.view }))
+    // 视图重取（不清确认弹层、不改过滤与工作区选中）：会话目录保存后的自动
+    // 同步与打开期间的轮询共用；load 在其上再做打开态初始化。
+    const refreshViews = async () => {
       void loadSessionDirs()
       try {
         const sentCwd = sessionCwd !== ''
         const next = await postStateAction('state', sentCwd ? { sessionCwd } : {})
         setData({ loading: false, error: null, view: next })
         adoptWorkspaces(next, sentCwd && samePath(next && next.current, sessionCwd))
-        setConfirm(null)
       } catch (cause) {
         const message = cause instanceof Error ? cause.message : String(cause)
         // The manifest half refuses off win32 with platform-unsupported: that
@@ -1720,6 +1719,25 @@ export function makeStatePanel(t: Translate) {
         setData({ loading: false, error: code === 'platform-unsupported' ? t('sessionDirs.winOnlyNote') : t('status.error', { message }), view: null })
       }
     }
+    // 会话目录卡片组件（闭包捕获本面板的 sessionId / sessionCwd / 词典）。
+    // 用 useMemo 稳定引用：父级重渲染不会卸载重挂卡片，未保存编辑不丢失。
+    // 保存成功后回报本面板刷新视图。
+    const SessionDirsCard = useMemo(
+      () => makeSessionDirsCard(t, sessionId, sessionCwd, () => { void refreshViews() }),
+      [t, sessionId, sessionCwd],
+    )
+    const load = async () => {
+      setData((previous) => ({ loading: true, error: null, view: previous.view }))
+      await refreshViews()
+      setConfirm(null)
+    }
+    // 打开期间轻量轮询：全局配置在别处（设置页 / 其它会话）改动后，清单
+    // 半边的视图数秒内自动跟上，不需要关掉面板再打开。
+    useEffect(() => {
+      if (!open) return undefined
+      const timer = setInterval(() => { void refreshViews() }, 5000)
+      return () => clearInterval(timer)
+    }, [open])
     const act = (endpoint: string, payload: unknown) => withBusy(async () => {
       try {
         const next = await postStateAction(endpoint, payload)

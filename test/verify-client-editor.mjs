@@ -27,6 +27,12 @@ let captured = null
 // it the rule editor renders empty and the assertions below would be vacuous).
 const hooksByType = new Map()
 let currentHooks = null
+// useMemo 的依赖比较（与 React 同语义：无依赖数组 = 每次渲染重算，否则浅比较）。
+const depsEqual = (a, b) => {
+  if (a === undefined || b === undefined) return false
+  if (a.length !== b.length) return false
+  return a.every((value, index) => Object.is(value, b[index]))
+}
 const reactStub = {
   useState: (init) => {
     const slot = currentHooks.cursor
@@ -54,12 +60,16 @@ const reactStub = {
   },
   // useMemo: memoize the factory result so the card keeps a stable type
   // reference across parent re-renders (a new reference would unmount/remount
-  // the card and drop unsaved edits). The stub initializes once per slot.
-  useMemo: (fn) => {
+  // the card and drop unsaved edits). Deps are compared like React does, so a
+  // changed sessionId / cwd recomputes instead of pinning stale closure values.
+  useMemo: (fn, deps) => {
     const slot = currentHooks.cursor
     currentHooks.cursor += 1
-    if (currentHooks.hooks.length <= slot) currentHooks.hooks[slot] = fn()
-    return currentHooks.hooks[slot]
+    const previous = currentHooks.hooks[slot]
+    if (previous === undefined || !depsEqual(previous.deps, deps)) {
+      currentHooks.hooks[slot] = { value: fn(), deps }
+    }
+    return currentHooks.hooks[slot].value
   },
   // Element-tree stub: createElement(type, props, ...children).
   createElement: (type, props, ...children) => ({ type, props: props || {}, children }),
@@ -539,7 +549,11 @@ findButtonByAria(render({ type: panelType, props: sessionProps(SESSION_CWD) }), 
 await settle()
 await waitBusy()
 const recoveryShown = render({ type: panelType, props: sessionProps(SESSION_CWD) })
-assert.equal(collect(recoveryShown, []).some((n) => n.element && n.element.type === 'p' && n.element.props && n.element.props.role === 'alert'),
+// Scope to the manifest half's error line: the session-dirs card owns its own
+// role=alert paragraph (sabx-field-invalid) and keeps it until the card reloads
+// or the user edits, so a bare role=alert check would conflate the two.
+assert.equal(collect(recoveryShown, []).some((n) => n.element && n.element.type === 'p' && n.element.props && n.element.props.role === 'alert'
+    && String(n.element.props.className || '').includes('sabx-panel-error')),
   false, 'a successful refresh clears the error line')
 assert.equal(cellPathsOf(recoveryShown).length, 5, 'rows render again after recovery')
 
@@ -837,6 +851,13 @@ assert.ok(
   source.includes('[data-approval-scroll] > div:first-child{white-space:pre-wrap'),
   'lib/client.js injects the approval-prompt pre-wrap patch',
 )
+// The session-dirs card is a non-scrolling sibling of the manifest table inside
+// a fixed-height flex column: without a height cap a couple of rows starve the
+// table to zero height (the panel then shows the card and nothing below it).
+assert.ok(
+  source.includes('.sabx-panel-session-dirs{flex:0 1 auto;min-height:0;max-height:45%;overflow:auto'),
+  'the session-dirs card is height-capped so it cannot starve the manifest table',
+)
 // Every key the bundle serves must exist in the TS dictionary too.
 for (const key of zhKeys) {
   assert.ok(localesTs.includes(`'${key}'`), `src/client/locales.ts declares the key: ${key}`)
@@ -1033,5 +1054,60 @@ assert.ok(linuxRegistered.some((r) => r.spec.name === 'settings.section'), 'sett
   assert.ok(card, 'the session-dirs card renders inside its container (not a bare function child)')
   assert.ok(hasTextIn(collect(card, []), '本会话授权目录') || hasTextIn(collect(card, []), '授权目录'), 'the card renders its title copy')
 }
+
+// Saving the session-dirs card must refresh the panel's manifest view: the
+// card lives inside the panel, and a save that leaves the table stale is the
+// regression this guards. The card starts empty here, so add a row, type a
+// valid directory and press save.
+{
+  const VALID_DIR = process.platform === 'win32' ? 'D:\\Demo\\Extra' : '/tmp/demo-extra'
+  const calls = []
+  globalThis.fetch = async (url, options) => {
+    const u = String(url)
+    calls.push({ url: u, body: options && typeof options.body === 'string' ? options.body : '' })
+    if (u.endsWith('/session-dirs')) {
+      return { ok: true, json: async () => ({ ok: true, value: { sessionId: 'sess-demo', dirs: [], workspaceRoot: SESSION_CWD, mergedPatterns: [], mergedCount: 0, globalCount: 0 } }) }
+    }
+    if (u.endsWith('/session-dirs-set')) {
+      return { ok: true, json: async () => ({ ok: true, value: { sessionId: 'sess-demo', dirs: [VALID_DIR], workspaceRoot: SESSION_CWD, mergedPatterns: [VALID_DIR], mergedCount: 1, globalCount: 0 } }) }
+    }
+    return { ok: true, json: async () => ({ ok: true, value: { supported: true, current: SESSION_CWD, workspaces: {} } }) }
+  }
+  const host = render({ type: panelType, props: sessionProps(SESSION_CWD) })
+  const addButton = findByClass(host, 'sabx-add-row')
+  assert.ok(addButton, 'the session-dirs card offers the add-row action')
+  addButton.props.onClick()
+  const withRow = render({ type: panelType, props: sessionProps(SESSION_CWD) })
+  const inputs = []
+  const collectInputs = (n) => {
+    if (Array.isArray(n)) { n.forEach(collectInputs); return }
+    if (n === null || typeof n !== 'object') return
+    if (n.type === 'input' && n.props && String(n.props['aria-label'] || '').includes('本会话授权目录')) inputs.push(n)
+    collectInputs(n.children || [])
+  }
+  collectInputs(withRow)
+  assert.ok(inputs.length >= 1, 'the card renders its directory input')
+  inputs[inputs.length - 1].props.onChange({ target: { value: VALID_DIR } })
+  const typed = render({ type: panelType, props: sessionProps(SESSION_CWD) })
+  let saveButton = null
+  const walkButtons = (n) => {
+    if (saveButton || n === null || typeof n !== 'object') return
+    if (Array.isArray(n)) { n.forEach(walkButtons); return }
+    if (n.type === 'button' && n.props && String(n.props.className || '').includes('sabx-btn-primary')) { saveButton = n; return }
+    walkButtons(n.children || [])
+  }
+  walkButtons(findByClass(typed, 'sabx-session-dirs'))
+  assert.ok(saveButton && !saveButton.props.disabled, 'the save action enables once a directory is typed')
+  calls.length = 0
+  saveButton.props.onClick()
+  await new Promise((resolve) => setTimeout(resolve, 50))
+  const setIndex = calls.findIndex((call) => call.url.endsWith('/session-dirs-set'))
+  assert.ok(setIndex >= 0, 'the save posts the session directory list')
+  assert.ok(
+    calls.slice(setIndex + 1).some((call) => call.url.endsWith('/api/state')),
+    'the save refreshes the manifest view instead of leaving the panel stale',
+  )
+}
+
 
 console.log('verify-client-editor: all checks passed')

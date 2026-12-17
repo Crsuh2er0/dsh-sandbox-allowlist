@@ -208,6 +208,35 @@ assert.ok(rootsNone.some((root) => canon(root).toLowerCase() === canon(globalDir
 const resolvedBad = policy.resolve({ session: { id: 'bad/id', header: { cwd: wsA } } })
 assert.ok(!(resolvedBad.extraRoots ?? []).some((root) => canon(root).toLowerCase() === canon(sessionDirA).toLowerCase()), 'an invalid session id contributes nothing')
 
+// A session-only directory must survive revoke → restore: the restore's
+// coverage check reads the workspace's MERGED pattern set (global + session),
+// so a directory authorized only at the session layer is re-materialized
+// instead of being refused as uncovered (the retryGrant fix must apply here
+// too, not only to the manual re-grant). The exclusion is seeded directly in
+// the manifest so this check runs on every platform without needing ACL rights.
+{
+  const restoreDir = mktemp('dsh-session-dirs-dir-restore-')
+  const saveRestore = policy.setSessionDirs('sess-restore', [restoreDir], wsA)
+  assert.equal(saveRestore.ok, true, 'the restore fixture saves against the workspace')
+  const record = policy._manifestFor(wsA)
+  record.history.push({ path: restoreDir, origin: 'excluded', revokedAt: new Date().toISOString() })
+  // Stub the reconcile kick: this check is about the coverage decision, not the
+  // ACL side (same isolation the dry-mount suite uses for _revokeAces).
+  const originalReconcile = policy._reconcile
+  policy._reconcile = () => Promise.resolve()
+  try {
+    const restored = policy.setRootExcluded(wsA, restoreDir, false)
+    assert.equal(restored.ok, true, 'restore of a session-only directory succeeds (merged coverage)')
+    assert.equal(
+      record.history.some((item) => item.origin === 'excluded' && item.path === restoreDir),
+      false,
+      'the restore consumes the exclusion record',
+    )
+  } finally {
+    policy._reconcile = originalReconcile
+  }
+}
+
 console.log('3. ACL accounting covers session directories per workspace')
 
 // The API handler is created once here (section 4 exercises it further);
@@ -256,27 +285,6 @@ if (process.platform === 'win32') {
     !(oldRecord.roots || []).some((entry) => entry.path.toLowerCase() === canon(moveDir).toLowerCase()),
     'the old workspace reclaims the moved session directory',
   )
-  // A session-only directory must survive revoke → restore: the restore's
-  // coverage check reads the workspace's MERGED pattern set (global + session),
-  // so a directory authorized only at the session layer is re-materialized
-  // instead of being refused as uncovered (the retryGrant fix must apply here
-  // too, not only to the manual re-grant).
-  const restoreDir = mktemp('dsh-session-dirs-dir-restore-')
-  const saveRestore = policy.setSessionDirs('sess-restore', [restoreDir], wsA)
-  assert.equal(saveRestore.ok, true, 'the restore fixture saves against the workspace')
-  await policy._reconcileTail
-  const revokeRestore = policy.setRootExcluded(wsA, restoreDir, true)
-  assert.ok(revokeRestore.ok, 'the session directory revoke succeeds')
-  await revokeRestore.done
-  const restoreManifest = JSON.parse(readFileSync(policy._manifestFile, 'utf8'))
-  const restoreRecord = restoreManifest.workspaces[wsA]
-  assert.ok(
-    (restoreRecord.history || []).some((item) => item.origin === 'excluded' && canon(item.path).toLowerCase() === canon(restoreDir).toLowerCase()),
-    'the revoked session directory lands in history as excluded',
-  )
-  const restored = policy.setRootExcluded(wsA, restoreDir, false)
-  assert.ok(restored.ok, 'restore of a session-only directory succeeds (merged coverage)')
-  await restored.done
 } else {
   // Off win32 nothing materializes; the merge still drives the resolved roots.
   const mirror = policy._patternRoots(wsA)
