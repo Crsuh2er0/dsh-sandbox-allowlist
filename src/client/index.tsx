@@ -1553,8 +1553,8 @@ export function makeSessionDirsCard(t: Translate, sessionId: string, sessionCwd:
       }
       return count
     })()
-    const countText = t('sessionDirs.count', { count: savedCount })
-    const mergedText = countText + (pendingCount > 0 ? t('sessionDirs.countPending', { count: pendingCount }) : '')
+    let countText = t('sessionDirs.count', { count: savedCount })
+    if (pendingCount > 0) countText += t('sessionDirs.countPending', { count: pendingCount })
     const mergedCount = Number.isFinite(view && view.mergedCount) ? view.mergedCount : null
 
     const dirRows = rows.map((row, index) => (
@@ -1589,7 +1589,7 @@ export function makeSessionDirsCard(t: Translate, sessionId: string, sessionCwd:
         <div className="sabx-field">
           <div className="sabx-field-head">
             <span className="sabx-field-label">{t('sessionDirs.fieldLabel')}</span>
-            <span className="sabx-count">{mergedText}</span>
+            <span className="sabx-count">{countText}</span>
           </div>
           <p
             className="sabx-field-hint"

@@ -122,6 +122,14 @@ assert.equal(Object.getPrototypeOf(missingSidecar.sessions), null, 'the sessions
   const many = Array.from({ length: 300 }, (_, i) => `D:\\Cap\\dir${i}`)
   const capped = storeSessionDirs(reloaded, 'sess-cap', many, null)
   assert.ok(capped.dirs.length <= MAX_SESSION_DIRS, 'the per-session list is capped')
+  // The cap also applies on LOAD: a sidecar written by an older version or
+  // edited externally must not smuggle more entries past the abuse guard.
+  const overfullFile = join(sidecarDir, 'overfull.json')
+  writeFileSync(overfullFile, JSON.stringify({
+    version: 1,
+    sessions: { 'sess-over': { dirs: Array.from({ length: MAX_SESSION_DIRS + 60 }, (_, i) => `D:\\Over\\dir${i}`) } },
+  }), 'utf8')
+  assert.equal(getSessionDirs(loadSessionDirs(overfullFile), 'sess-over').length, MAX_SESSION_DIRS, 'the load path caps at MAX_SESSION_DIRS')
 }
 
 // sessionDirsForWorkspace: only sessions recorded against the root contribute.
@@ -255,6 +263,45 @@ assert.ok(!(resolvedBad.extraRoots ?? []).some((root) => canon(root).toLowerCase
     policy._reconcile = originalReconcile
   }
   assert.equal(policy._sessionDirsData().sessions['sess-clear'], undefined, 'clearing drops the sidecar record')
+}
+
+// Persist-failure rollback (the fail-open guard): a save that never reached
+// the disk must not leave the authorization in memory. The target is blocked
+// by a regular FILE where a directory is expected, so saveSessionDirs throws
+// deterministically on every platform.
+{
+  const rollbackDir = mktemp('dsh-session-dirs-dir-rollback-')
+  const goodFile = policy._sessionDirsFile
+  const blockedParent = join(home, 'blocked-parent')
+  writeFileSync(blockedParent, 'not a directory', 'utf8')
+  policy._sessionDirsFile = join(blockedParent, 'sandbox-allowlist-session-dirs.json')
+
+  // (a) no record before the failed save → still none afterwards
+  const failed = policy.setSessionDirs('sess-rollback', [rollbackDir], wsA)
+  assert.equal(failed.ok, false, 'a persist failure is reported')
+  assert.match(String(failed.error), /cannot persist/, 'the error names the persist failure')
+  assert.equal(policy._sessionDirsData().sessions['sess-rollback'], undefined, 'a failed first save leaves no in-memory record')
+
+  // (b) an existing record survives a failed replace
+  policy._sessionDirsFile = goodFile
+  assert.equal(policy.setSessionDirs('sess-rollback', [rollbackDir], wsA).ok, true, 'the save succeeds on a writable path')
+  const beforeDirs = policy._sessionDirsData().sessions['sess-rollback'].dirs.slice()
+  policy._sessionDirsFile = join(blockedParent, 'sandbox-allowlist-session-dirs.json')
+  assert.equal(policy.setSessionDirs('sess-rollback', [sessionDirB], wsA).ok, false, 'the failed replace is reported')
+  assert.deepEqual(policy._sessionDirsData().sessions['sess-rollback'].dirs, beforeDirs, 'the failed replace restores the previous list')
+
+  // (c) the workspace mapping rolls back and the old root is not reconciled
+  let reconcileCalls = 0
+  const originalReconcile = policy._reconcile
+  policy._reconcile = () => { reconcileCalls += 1; return Promise.resolve() }
+  try {
+    policy._rememberSessionWorkspace({ id: 'sess-rollback' }, wsB)
+  } finally {
+    policy._reconcile = originalReconcile
+  }
+  assert.equal(policy._sessionDirsData().sessions['sess-rollback'].workspaceRoot, wsA, 'the workspace mapping rolls back on a persist failure')
+  assert.equal(reconcileCalls, 0, 'no reconcile is kicked for the old root after a failed persist')
+  policy._sessionDirsFile = goodFile
 }
 
 console.log('3. ACL accounting covers session directories per workspace')
