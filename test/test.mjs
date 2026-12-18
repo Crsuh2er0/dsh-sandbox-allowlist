@@ -1479,6 +1479,13 @@ try {
     assert.equal(kind('git checkout --force main'), 'destructive', 'checkout --force discards changes')
     assert.deepEqual(splitCommandSegments('cat <&3', 'bash'), ['cat <&3'], 'input-side fd duplication is not a separator')
     assert.equal(kind('git branch -a'), 'read', 'branch -a lists all branches')
+    if (process.platform === 'win32') {
+      assert.equal(kind('New-Item -ItemType HardLink -Path ./h -Target ./secret.pem'), 'opaque', 'a hard link shares the target content, so it is opaque')
+      assert.equal(kind('New-Item -ItemType Directory -Path ./d'), 'local-write', 'a plain directory stays a local write')
+    }
+    assert.equal(kind('dotnet tool install --global foo'), 'external', 'dotnet tool install reaches the network')
+    assert.equal(kind('dotnet build'), 'repo-exec', 'a build stays repo tooling')
+    assert.equal(kind('dotnet --version'), 'read', 'version is read-only')
     assert.equal(kind('find . -\\exec rm x'), 'opaque', 'an escaped flag letter is still the flag')
     assert.equal(kind('rg --\\pre cat file.txt'), 'opaque', 'rg --\\pre is rg --pre')
     assert.equal(kind('git status -\\c core.pager=sh'), 'opaque', 'git -\\c is git -c')
