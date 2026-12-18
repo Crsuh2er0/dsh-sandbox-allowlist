@@ -1337,6 +1337,8 @@ try {
     assert.equal(kind('git config remote.x.proxy http://proxy.example:8080'), 'local-write', 'a remote proxy is a URL, not a program')
     assert.equal(kind('git config submodule.foo.update evil.sh'), 'opaque', 'a custom submodule update strategy runs a command')
     assert.equal(kind('git -c submodule.foo.update=evil.sh submodule update'), 'opaque', 'and the -c spelling is the same key')
+    assert.equal(kind('git config merge.foo.driver evil.sh'), 'opaque', 'a merge driver runs on conflicts')
+    assert.equal(kind('git -c merge.foo.driver=evil.sh merge topic'), 'opaque', 'and the -c spelling is the same key')
     assert.equal(kind('git config --global includeif.gitdir:/x.path y'), 'opaque', 'conditional includes pull config in too')
     // The two guardrail sets must not drift: every class a container rule may
     // inherit is suggestible, and every class it may not inherit is excluded.
