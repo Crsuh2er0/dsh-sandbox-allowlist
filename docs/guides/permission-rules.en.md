@@ -513,35 +513,37 @@ restrictions no longer apply — consistent with the write sandbox.
     files into a trusted directory, but the model should not read the existing content into
     context:
     ```yaml
-    sandbox-allowlist:
-      allowedDirs:
-        - 'D:\Shared\exports\**'   # allow writing
-      noRead:
-        - pattern: 'D:\Shared\exports'
-          action: deny             # but the whole tree is read-denied (including overwriting existing files)
+    - id: sandbox-allowlist-policy
+      config:
+        allowedDirs:
+          - 'D:\Shared\exports\**'   # allow writing
+        noRead:
+          - pattern: 'D:\Shared\exports'
+            action: deny             # but the whole tree is read-denied (including overwriting existing files)
     ```
     Effect: creating new files is fine; reading, editing and overwriting existing old files
     are all refused.
 11. **No external network + read restrictions + a command allow-list: a three-layer
     sandwich** (a typical least-privilege combination):
     ```yaml
-    sandbox-allowlist:
-      allowedDirs:
-        - 'D:\Shared\output'
-      commands:
-        default: delegate
-        rules:
-          - pattern: 'git *'
-            action: allow
-          - pattern: 'rm -rf *'
+    - id: sandbox-allowlist-policy
+      config:
+        allowedDirs:
+          - 'D:\Shared\output'
+        commands:
+          default: delegate
+          rules:
+            - pattern: 'git *'
+              action: allow
+            - pattern: 'rm -rf *'
+              action: deny
+        noRead:
+          - pattern: '*.pem'
             action: deny
-      noRead:
-        - pattern: '*.pem'
-          action: deny
-        - pattern: '.env*'
-          action: deny
-        - pattern: 'D:\Secrets'
-          action: deny
+          - pattern: '.env*'
+            action: deny
+          - pattern: 'D:\Secrets'
+            action: deny
     ```
 
 ---

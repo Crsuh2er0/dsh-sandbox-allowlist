@@ -419,33 +419,35 @@ Auto 会话无沙箱（工作区外写天然放行），禁读锚定部署默认
 10. **"能写不能读"的对接目录**：某受信目录代理需要往里面写导出文件，但模型不该
     把里面已有内容读进上下文：
     ```yaml
-    sandbox-allowlist:
-      allowedDirs:
-        - 'D:\Shared\exports\**'   # 允许写
-      noRead:
-        - pattern: 'D:\Shared\exports'
-          action: deny             # 但整棵不许读（含覆盖已存在文件）
+    - id: sandbox-allowlist-policy
+      config:
+        allowedDirs:
+          - 'D:\Shared\exports\**'   # 允许写
+        noRead:
+          - pattern: 'D:\Shared\exports'
+            action: deny             # 但整棵不许读（含覆盖已存在文件）
     ```
     效果：新建文件可以；读、编辑、覆盖已存在的旧文件都会被拒。
 11. **外网不可达 + 禁读 + 命令白名单 三明治**（典型的最小权限组合）：
     ```yaml
-    sandbox-allowlist:
-      allowedDirs:
-        - 'D:\Shared\output'
-      commands:
-        default: delegate
-        rules:
-          - pattern: 'git *'
-            action: allow
-          - pattern: 'rm -rf *'
+    - id: sandbox-allowlist-policy
+      config:
+        allowedDirs:
+          - 'D:\Shared\output'
+        commands:
+          default: delegate
+          rules:
+            - pattern: 'git *'
+              action: allow
+            - pattern: 'rm -rf *'
+              action: deny
+        noRead:
+          - pattern: '*.pem'
             action: deny
-      noRead:
-        - pattern: '*.pem'
-          action: deny
-        - pattern: '.env*'
-          action: deny
-        - pattern: 'D:\Secrets'
-          action: deny
+          - pattern: '.env*'
+            action: deny
+          - pattern: 'D:\Secrets'
+            action: deny
     ```
 
 ---

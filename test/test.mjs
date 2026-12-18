@@ -14,7 +14,7 @@
 
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { existsSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, realpathSync, statSync, symlinkSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, parse } from 'node:path'
 
@@ -652,6 +652,22 @@ try {
   // `**/` spans zero segments here too (the walk and the matcher agree)
   mkdirSync(join(shared, 'logs'), { recursive: true })
   mkdirSync(join(shared, 'data', 'logs'), { recursive: true })
+  // A junction / symlink in the static prefix: the walk enumerates the TARGET,
+  // so matching must use the resolved anchor spelling (else it silently matches
+  // nothing).
+  {
+    const realDir = join(base, 'real-anchor')
+    const linkDir = join(base, 'link-anchor')
+    mkdirSync(join(realDir, 'sub'), { recursive: true })
+    try {
+      symlinkSync(realDir, linkDir, process.platform === 'win32' ? 'junction' : 'dir')
+      const matched = new Set(expandTrustedRoots(join(linkDir, '*')))
+      assert.ok(matched.has(join(realDir, 'sub')), 'a junction prefix still matches its target children')
+    } catch (error) {
+      if (error?.code !== 'EPERM') throw error
+      console.log('junction fixture skipped (EPERM)')
+    }
+  }
   const midStar = new Set(expandTrustedRoots(join(shared, '**', 'logs')))
   assert.ok(midStar.has(join(shared, 'logs')), '** spans zero segments in the middle')
   assert.ok(midStar.has(join(shared, 'data', 'logs')), '** still spans a segment in the middle')
@@ -1227,6 +1243,14 @@ try {
     assert.equal(resolveNarrow('bash', describeStatement('git status --porcelain')), 'allow')
     assert.equal(resolveNarrow('bash', describeStatement('git push origin main')), 'ask', 'last match wins within the same statement')
     assert.equal(resolveNarrow('bash', describeStatement('gitdb status')), null, 'patterns anchor at the start, so gitdb never matches git')
+    // The pattern's program segment is normalized like the statement's: a
+    // full-path pattern matches the same spellings a statement does.
+    const fullPathRule = compileCommandRules([{ pattern: '"C:\\Program Files\\Git\\git.exe" *', action: 'allow' }])
+    assert.equal(
+      fullPathRule('bash', describeStatement('"C:\\Program Files\\Git\\git.exe" status')),
+      'allow',
+      'a full-path pattern matches the normalized statement program',
+    )
     const toolRules = [{ tool: 'pwsh', pattern: 'Get-Content *', action: 'ask' }]
     const resolveTool = compileCommandRules(toolRules)
     assert.equal(resolveTool('pwsh', describeStatement('Get-Content ./id.pem')), 'ask')
@@ -1270,6 +1294,8 @@ try {
     assert.equal(kind('git config core.fsmonitor ./evil.sh'), 'opaque', 'a config key that installs a command is opaque')
     assert.equal(kind('git config alias.x "!rm -rf /"'), 'opaque', 'a shell alias is code execution')
     assert.equal(kind('git config user.name x'), 'local-write', 'a plain config write stays local-write')
+    assert.equal(kind('git config credential.helper ./h.sh'), 'opaque', 'a persisted credential helper is code execution too')
+    assert.equal(kind('git config diff.external ./x.sh'), 'opaque', 'an external diff driver runs a program')
     assert.deepEqual(pathTokens('-oD:\\Windows\\x.txt'), ['D:\\Windows\\x.txt'], 'a path glued to a short option is still a path')
     assert.deepEqual(pathTokens('-Path:D:\\Secrets\\log.txt'), ['D:\\Secrets\\log.txt'], 'a colon-separated option value is still a path')
     assert.deepEqual(pathTokens('-t:'), [], 'a colon separator argument is not a path')
