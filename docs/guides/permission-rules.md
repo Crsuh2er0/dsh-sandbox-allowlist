@@ -224,13 +224,6 @@ dsh 的 bash / pwsh 工具执行命令前可能弹审批；命令被沙箱拒绝
 兜底**（`uniq 输入 输出`、`git log --output=…`、`tree -o 文件` 这类"看着是读其实
 会写"的参数位置无法逐程序解析，宁可多问一次）。
 
-### 官方 Auto review 会话（dsh 0.2.0+ 可选层）
-会话处于官方 Auto review 预设（`@deepseek-ai/dsh-experimental-auto-review`）时，
-本插件的**命令规则整体不参与判定**——allow/ask/deny 全部委让给官方的逐调用 LLM
-审查（按 `permissionPresets.current(session) === 'auto'` 探测，与官方审查门同源；
-预设服务缺失或探测失败一律视为非 Auto，行为不变）。授权目录与禁读规则不受影响：
-Auto 会话无沙箱（工作区外写天然放行），禁读锚定部署默认模式、继续生效。
-
 **环境变量前缀**（`FOO=bar cmd`）只拦能力类兜底：显式写的 `allow` 规则照常生效。
 例外：前缀若是 `LD_PRELOAD`、`NODE_OPTIONS`、`GIT_SSH_COMMAND`、`GIT_CONFIG_PARAMETERS`、
 `EDITOR` 这类「可注入要执行的程序」的变量，即使 `allow` 命中也不会自动放行升级。
@@ -240,6 +233,13 @@ Auto 会话无沙箱（工作区外写天然放行），禁读锚定部署默认
 本身命中 `allow` 规则时，该授权只覆盖 runner 与护栏内的 body（只读、界内写、仓库
 自身工具链）；`opaque` / `destructive` / `unknown` / `external` 的 body 一律单独
 判定，绝不继承容器授权。
+
+### 官方 Auto review 会话（dsh 0.2.0+ 可选层）
+会话处于官方 Auto review 预设（`@deepseek-ai/dsh-experimental-auto-review`）时，
+本插件的**命令规则整体不参与判定**——allow/ask/deny 全部委让给官方的逐调用 LLM
+审查（按 `permissionPresets.current(session) === 'auto'` 探测，与官方审查门同源；
+预设服务缺失或探测失败一律视为非 Auto，行为不变）。授权目录与禁读规则不受影响：
+Auto 会话无沙箱（工作区外写天然放行），禁读锚定部署默认模式、继续生效。
 
 ### 决策轨迹与规则提案
 - 每次判定记入 `$DSH_HOME/sandbox-allowlist-decisions.jsonl`（判定、原因、每条

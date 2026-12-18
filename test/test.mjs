@@ -1379,8 +1379,17 @@ try {
     assert.equal(kind('Where-Object { Remove-Item x; if ($y) { Get-Process } }'), 'opaque', 'nested block content is judged as part of its parent block')
     const blockSegments = splitCommandSegments('Get-ChildItem src | Where-Object { Remove-Item src\\junk.txt; Sort-Object Name }', 'pwsh')
     assert.equal(blockSegments.length, 2, 'a script block stays one segment')
+    // An UNCLOSED brace must not swallow the rest of the command.
+    assert.equal(splitCommandSegments('echo x{ ; whoami', 'bash').length, 2, 'an unclosed brace does not group the rest')
+    assert.equal(decide({ source: { rules: [{ pattern: 'whoami*', action: 'deny' }], default: 'delegate' }, tool: 'bash', command: 'echo x{ ; whoami', phase: 'sandbox' }).verdict, 'deny', 'a deny rule after an unclosed brace still applies')
     assert.ok(blockSegments[1].includes('Remove-Item'), 'its commands ride with the block')
     assert.equal(noReadRuleIssues([{ pattern: 'D:\\..', action: 'deny' }]).length, 1, 'a dot-dot directory anchor is refused')
+    // Root-anchored wildcards would deny the whole volume: refused like the dir branch.
+    for (const broad of ['D:\\**\\*', 'D:\\*', '/*']) {
+      assert.equal(noReadRuleIssues([{ pattern: broad, action: 'deny' }]).length, 1, `root-anchored wildcard "${broad}" refused`)
+      assert.equal(compileNoReadRules([{ pattern: broad, action: 'deny' }]).length, 0, `and never compiled: "${broad}"`)
+    }
+    assert.equal(noReadRuleIssues([{ pattern: '**/vault/**', action: 'deny' }]).length, 0, 'a named-segment wildcard rule is still accepted')
     // Quoting a flag does not change it: the guards decode tokens first.
     assert.equal(kind('find . "-exec" evil.sh'), 'opaque', 'a quoted flag is the same flag')
     assert.equal(kind('git branch "--delete" v1'), 'destructive', 'a quoted long flag is the same flag')
