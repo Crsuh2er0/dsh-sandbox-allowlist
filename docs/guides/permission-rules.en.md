@@ -276,7 +276,8 @@ configuration):
 2. a write target or an input/output redirection target **outside the workspace and
    authorized directories** is not auto-approved — the right fix is to add it under
    "Sandbox authorization → Authorized directories", so the command is never refused by
-   the sandbox in the first place;
+   the sandbox in the first place (this constrains the **escalation phase**; an actual
+   out-of-bounds write inside the sandbox is refused by the file fence);
 3. a segment matching a `deny` / `ask` rule is not auto-approved.
 
 There is one more conservative rule: **a read-only command that names a path outside the

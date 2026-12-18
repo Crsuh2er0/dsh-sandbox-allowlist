@@ -1306,6 +1306,16 @@ try {
     assert.equal(kind('git branch --delete v1'), 'destructive', 'the long delete form is destructive')
     assert.equal(kind('git branch --delete'), 'destructive', 'a bare --delete is not a listing')
     assert.equal(kind('git stash'), 'local-write', 'a bare stash pushes and resets the working tree')
+    // A program reached through a path is a file, not the system binary of the same name.
+    assert.equal(kind('./ls -la'), 'repo-exec', 'a workspace program does not inherit the system binary class')
+    assert.equal(kind('D:/Elsewhere/bin/git.exe status', { inScope: (token) => !token.startsWith('D:/Elsewhere') }), 'unknown', 'a program outside the roots is unknown')
+    // Glued short-option values still carry the guarded meaning.
+    assert.equal(kind('date -s2020-01-01'), 'opaque', 'a glued -s still sets the clock')
+    assert.equal(kind('jq -oout.json .'), 'local-write', 'a glued -o still writes a file')
+    assert.equal(kind('yq -if.yml .a'), 'local-write', 'a glued -i still writes in place')
+    assert.equal(kind('rg -zi pat .'), 'opaque', 'a glued -z still runs a decompressor')
+    const cfgOutside = classifyStatement(describeStatement('git config --file D:/Elsewhere/cfg user.name x'), { inScope: (token) => !token.startsWith('D:/Elsewhere') })
+    assert.deepEqual(cfgOutside.outside, ['D:/Elsewhere/cfg'], 'git config --file reports its out-of-workspace target')
     assert.equal(kind('date -s 2020-01-01'), 'opaque', 'setting the clock is not a read')
     assert.equal(kind('Where-Object { acme-unknown --delete-all }'), 'opaque', 'an unknown command in a block is opaque')
     assert.deepEqual(pathTokens('-o../../outside/x'), ['../../outside/x'], 'a glued relative value is still a path')
