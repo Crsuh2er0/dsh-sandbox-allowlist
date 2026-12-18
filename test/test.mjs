@@ -1753,6 +1753,10 @@ try {
     // 回归（H1）：目标是命令替换的重定向不可解析（fail-closed），绝不判无害
     const dynamicTarget = analyzeCommand('echo pwned > $(cat t.txt)', 'bash', { inScope: () => true })
     assert.ok(dynamicTarget.unresolved.some((item) => item.kind === 'redirect-target'), 'a substitution redirect target is unresolved')
+    const ampRedirect = analyzeCommand('cat x >& ./out.txt', 'bash', { inScope: () => true })
+    assert.equal(ampRedirect.redirects[0]?.target, './out.txt', '>&word is an output redirect to word')
+    const ampFd = analyzeCommand('cat x >&2', 'bash', { inScope: () => true })
+    assert.equal(ampFd.redirects.length, 0, '>&2 stays an fd duplication, not a file redirect')
     const quotedDynamic = analyzeCommand('echo pwned > "out/$(cat t.txt)/report.txt"', 'bash', { inScope: () => true })
     assert.ok(quotedDynamic.unresolved.some((item) => item.kind === 'redirect-target'), 'a substitution ANYWHERE in a quoted target is unresolved too')
 

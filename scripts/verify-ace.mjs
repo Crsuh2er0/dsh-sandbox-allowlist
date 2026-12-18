@@ -263,7 +263,9 @@ const manifestFile = join(process.env.DSH_HOME ?? join(homedir(), '.dsh'), 'sand
 try {
   if (existsSync(manifestFile)) {
     const manifest = JSON.parse(readFileSync(manifestFile, 'utf8'))
+    // Same key form as the policy: compare by comparable path, not exact spelling.
     const record = manifest?.workspaces?.[wsCanonical] ?? manifest?.workspaces?.[workspaceRoot]
+      ?? Object.entries(manifest?.workspaces ?? {}).find(([key]) => comparablePath(key) === comparablePath(wsCanonical))?.[1]
     if (record && Array.isArray(record.roots) && record.roots.length > 0) {
       console.log(`grants manifest (v${manifest.version ?? 1}) for this workspace:`)
       for (const entry of record.roots) {

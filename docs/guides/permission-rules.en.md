@@ -69,7 +69,7 @@ and the write/edit tools may write them **without approval**.
 invalid pattern or a truncated expansion into a throw). Patterns that are REJECTED (to prevent whole-volume grants):
  the filesystem root itself (`D:\`, `/`), a wildcard directly under it (`D:\*`, `/*`),
  a static prefix that is only the drive or volume root (e.g. `D:\a?\b`), and `**` anchored
- too shallowly (on POSIX at least two named segments under the root, e.g.
+ too shallowly (at least two named segments under the root, e.g.
  `/opt/tools/**`), and UNC share paths (`\\server\share`: only local
  directories are supported). The client-side validation is a superset of the
  server's (it accepts cross-platform spellings; the server is authoritative).
@@ -286,6 +286,10 @@ configuration):
    the sandbox in the first place (this constrains the **escalation phase**; an actual
    out-of-bounds write inside the sandbox is refused by the file fence);
 3. a segment matching a `deny` / `ask` rule is not auto-approved.
+
+Also: git write subcommands (`commit` / `merge` / `rebase`, …) run the repository's
+`.git/hooks/*`; those hooks are the repository's own tooling, so the statement stays
+`local-write` (not `repo-exec`) and is governed by the file sandbox and command rules.
 
 There is one more conservative rule: **a read-only command that names a path outside the
 workspace/authorized directories does not fall through the capability backstop either**
