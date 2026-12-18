@@ -50,7 +50,7 @@ import { execFileSync } from 'node:child_process'
 import { realpathSync } from 'node:fs'
 import { createInterface } from 'node:readline/promises'
 import { writeSidForDirectory, scanOrphanAces } from '../lib/acl-scan.mjs'
-import { expandTrustedRoots } from '../lib/patterns.mjs'
+import { comparablePath, expandTrustedRoots } from '../lib/patterns.mjs'
 import { revokeWriteAces } from '../lib/acl-revoke.mjs'
 
 if (process.platform !== 'win32') {
@@ -129,7 +129,9 @@ function manifestScanContext() {
       for (const entry of record?.roots ?? []) {
         if (typeof entry?.path !== 'string') continue
         roots.add(entry.path)
-        accounted.add(entry.path.toLowerCase())
+        // Same identity rule as the manifest/scan side (separator direction and
+        // platform case), so `D:/Shared` and `D:\Shared` never look unaccounted.
+        accounted.add(comparablePath(entry.path))
         for (const pattern of entry?.fromPatterns ?? []) {
           if (typeof pattern === 'string') patterns.add(pattern)
         }
@@ -196,7 +198,7 @@ async function runScanMode(mode, argv) {
   console.log(`scan complete: ${result.scanned} director(ies) probed, ${result.hits.length} hit(s):`)
   for (const hit of result.hits) {
     const tag = hit.inherited ? 'inherited-copy' : 'explicit'
-    const book = accounted.has(hit.path.toLowerCase()) ? '账内' : '无账'
+    const book = accounted.has(comparablePath(hit.path)) ? '账内' : '无账'
     console.log(`  · ${hit.path}  [${tag}]  ${hit.sid}  ${book}`)
   }
   if (mode === 'scan') {

@@ -850,6 +850,9 @@ try {
     provider.configuredRunnerFailureSignatures = ['bwrap: ']
     provider._unsupportedWarned = false
     const trustedRoot = join(base, 'notes')
+    // The bind is only emitted for a root that still exists (a deleted one would
+    // make bwrap fail the whole command).
+    mkdirSync(trustedRoot, { recursive: true })
     const userArgv = ['bash', '-c', 'echo hi']
     try {
       Object.defineProperty(process, 'platform', { value: 'linux' })
@@ -1273,6 +1276,11 @@ try {
     assert.equal(kind('Where-Object { iex $input }'), 'opaque', 'a script block invoking code is opaque')
     assert.equal(kind('Where-Object { $_.Length -gt 1000 }'), 'read', 'a plain property filter stays a read')
     assert.equal(kind('Select-Object { .\\x.ps1 }'), 'opaque', 'dot-sourcing inside a block is opaque')
+    // Provider writes reach outside the filesystem fence (registry Run keys).
+    assert.equal(kind('Set-ItemProperty HKCU:\\Software\\x -Name y -Value z'), 'opaque', 'a registry write is not a benign file write')
+    assert.equal(kind('New-ItemProperty HKCU:\\Software\\x -Name y -Value z'), 'opaque', 'a registry write is not a benign file write')
+    // A patch writes wherever its CONTENT says: no capability-class shortcut.
+    assert.equal(kind('git apply p.patch'), 'opaque', 'git apply writes paths named inside the patch')
     // A glob argument has no literal rule form: proposing `rm **` would
     // authorize more than the command did.
     assert.equal(suggestRule({ program: 'rm', rest: '*' }), null, 'a glob argument proposes no widening rule')

@@ -227,8 +227,9 @@ why a PowerShell pipeline does not require enumerating every cmdlet.
    compound command is not masked by an earlier `allow` prefix.
 
 ### Notes
-- **The command string is normalised** (whitespace collapsed; case-insensitive on Windows)
-  and the program token is normalised first (path, quotes and `.exe`/`.cmd`-style suffixes
+- **The command string is normalised** (whitespace collapsed); program names are
+  case-insensitive on Windows while **arguments keep their case** (`git branch -d *` does
+  not match `-D`). The program token is normalised first (path, quotes and `.exe`/`.cmd`-style suffixes
   stripped) before matching — `git *` also matches
   `"C:\Program Files\Git\git.exe" status`;
 - `*` matches any number of characters, `?` matches a single character; rules are anchored at
