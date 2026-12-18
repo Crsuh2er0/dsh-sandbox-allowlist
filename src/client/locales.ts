@@ -108,6 +108,7 @@ export const zh = {
   'validate.notAbsolute': '「{value}」不是绝对路径（需要盘符或根开始的路径）。',
   'validate.tooWide': '「{value}」锚定过宽：** 需要更具体的具名目录（Windows 盘符下至少一级，POSIX 根下至少两级）。',
   'validate.rootPath': '「{value}」是文件系统根（整盘），请指定其下的目录。',
+  'validate.uncPath': '「{value}」是 UNC 共享路径，仅支持本地目录。',
   'error.validate': '校验失败：{message}',
   'error.validateMore': '（另有 {count} 处）',
 
@@ -284,6 +285,7 @@ export const en = {
   'validate.notAbsolute': '"{value}" is not an absolute path (it must start with a drive letter or a root).',
   'validate.tooWide': '"{value}" is anchored too broadly: ** needs a more specific named directory (at least one level under a Windows drive, two under the POSIX root).',
   'validate.rootPath': '"{value}" is a filesystem root (the whole volume); name a directory under it.',
+  'validate.uncPath': '"{value}" is a UNC share path; only local directories are supported.',
   'error.validate': 'Validation failed: {message}',
   'error.validateMore': ' ({count} more)',
 

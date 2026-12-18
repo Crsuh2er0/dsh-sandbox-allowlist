@@ -70,7 +70,11 @@ sandbox-allowlist:
  the filesystem root itself (`D:\`, `/`), a wildcard directly under it (`D:\*`, `/*`),
  a static prefix that is only the drive or volume root (e.g. `D:\a?\b`), and `**` anchored
  too shallowly (on POSIX at least two named segments under the root, e.g.
- `/opt/tools/**`). The client-side validation follows the same rules.
+ `/opt/tools/**`), and UNC share paths (`\\\\server\\share`: only local
+ directories are supported). The client-side validation is a superset of the
+ server's (it accepts cross-platform spellings; the server is authoritative).
+ One pattern expands to at most 1024 directories; beyond that it is truncated
+ with a warning (`strict: true` turns that into a throw).
 
 ### Scenario examples
 1. **Tools/scripts directory**: the agent needs to maintain scripts and batch files under

@@ -322,6 +322,7 @@ export function validateDirPattern(raw: string): { key: string; params?: Record<
   if (value.length === 0) return { key: 'validate.empty' }
   const isAbsolute = /^[A-Za-z]:[\\/]/u.test(value) || /^[\\/]/u.test(value)
   if (!isAbsolute) return { key: 'validate.notAbsolute', params: { value } }
+  if (/^[\\/]{2}/u.test(value)) return { key: 'validate.uncPath', params: { value } }
   // Mirror the server: the static prefix ends at the first SEGMENT that carries
   // a wildcard, and a prefix that is only the volume/root is refused.
   const segments = value.split(/[\\/]+/u).filter((segment) => segment.length > 0)

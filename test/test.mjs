@@ -659,6 +659,20 @@ try {
   assert.equal(dirPatternIssue(join(parse(process.cwd()).root, '*')), 'rootPath', 'a wildcard under the root is refused')
   assert.equal(dirPatternIssue('  '), 'empty', 'a blank pattern is refused')
   assert.equal(dirPatternIssue(42), 'notString', 'a non-string is refused')
+  assert.equal(dirPatternIssue('\\\\server\\share\\logs'), 'uncPath', 'a UNC share path is refused')
+  // The match cap is reported instead of silently shrinking the grant set.
+  {
+    const wide = mkdtempSync(join(tmpdir(), 'dsh-wide-'))
+    try {
+      for (let i = 0; i < 10; i += 1) mkdirSync(join(wide, 'd' + i))
+      let truncation = null
+      const capped = expandTrustedRoots(join(wide, '*'), { maxMatches: 3, onTruncated: (limit) => { truncation = limit } })
+      assert.equal(capped.length <= 3, true, 'the match cap bounds the result')
+      assert.equal(truncation, 3, 'the cap is reported to the caller')
+    } finally {
+      rmSync(wide, { recursive: true, force: true })
+    }
+  }
   // tooWide needs a named level before the **. On Windows the drive itself is
   // one segment, so the rootPath branch always fires first; POSIX counts only
   // the named segments, where one level is too shallow.
