@@ -13,7 +13,7 @@
  */
 import assert from 'node:assert/strict'
 import { mkdtempSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Context } from '@deepseek-ai/cordis'
 import PolicyPlugin from '../lib/policy.mjs'
@@ -66,7 +66,7 @@ assert.equal(classify('git status --porcelain').kind, 'read', 'git status reads'
 assert.equal(classify('git push origin main').kind, 'external', 'git push reaches the network')
 assert.equal(classify('git reset --hard HEAD~1').kind, 'destructive', 'git reset --hard is destructive')
 assert.equal(classify('git config --global user.name x').kind, 'local-write', 'git config --global writes out of workspace')
-assert.deepEqual(classify('git config --global user.name x').outside, ['~/.gitconfig'], 'and records the out-of-workspace target')
+assert.deepEqual(classify('git config --global user.name x').outside, [join(homedir(), '.gitconfig')], 'and records the real out-of-workspace target')
 assert.equal(classify('rm -rf ./build').kind, 'destructive', 'rm is destructive')
 assert.equal(classify('mkdir ./logs').kind, 'local-write', 'mkdir writes through its path argument')
 assert.equal(classify('node server.mjs').kind, 'opaque', 'node is opaque')
@@ -212,6 +212,18 @@ assert.equal(
   ),
   false,
   'a command referencing a noRead target is never auto-escalated',
+)
+// ...and a BARE file name must hit a file-name rule too: the analysis path
+// list only carries path-shaped tokens, so the gate scans the argument words.
+assert.equal(
+  shouldAutoAllow(
+    source([]),
+    'bash',
+    'cat secret.pem',
+    { ...ctx, noRead: (path) => (path.endsWith('.pem') ? { pattern: '*.pem', action: 'deny' } : null) },
+  ),
+  false,
+  'a bare file name still hits a file-name noRead rule',
 )
 
 

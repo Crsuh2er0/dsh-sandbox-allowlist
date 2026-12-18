@@ -8,7 +8,7 @@
  */
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
-import { homedir, tmpdir } from 'node:os'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 const RUNNER = process.argv[2]
@@ -26,7 +26,11 @@ process.on('exit', () => {
   if (!process.env.DSH_TEST_PROBE_DIR) { try { rmSync(OUTSIDE, { recursive: true, force: true }) } catch { /* best effort */ } }
 })
 writeFileSync(OUTSIDE_LOG, 'probe target\n', 'utf8')
-const PROFILE_SETTINGS = join(homedir(), '.dsh', 'settings.yaml')
+// Default target is a throwaway fixture so the probe never depends on (or
+// reads) the developer's real dsh home; point DSH_TEST_SETTINGS at a real
+// settings.yaml to probe an actual deployment layout.
+const PROFILE_SETTINGS = process.env.DSH_TEST_SETTINGS ?? join(OUTSIDE, 'settings-fixture.yaml')
+if (!process.env.DSH_TEST_SETTINGS) writeFileSync(PROFILE_SETTINGS, 'sandbox-allowlist: {}\n', 'utf8')
 
 function run(label, args) {
   console.log(`\n>>> ${label}`)

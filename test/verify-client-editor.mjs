@@ -861,6 +861,10 @@ for (const marker of [
   assert.ok(source.includes(marker), `lib/client.js carries the marker: ${marker}`)
   assert.ok(tsx.includes(marker), `src/client/index.tsx carries the marker: ${marker}`)
 }
+// Structural equivalence is not asserted: the bundle is hand-written and the
+// TSX needs a JSX build to execute, so the marker set plus the dictionary
+// mirror are the practical drift guards. Add a marker above when adding a
+// card or a field to either side.
 // 审批弹框多行渲染补丁（可行性报告方案二）：宿主 headline 未设 white-space，
 // 解释块的 \n 靠这条样式保住。样式注入只在 bundle（tsx 头注释的分工），故只
 // 断言 bundle——误删即静默退回一行长句。

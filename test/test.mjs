@@ -39,7 +39,7 @@ import {
   describeStatement,
 } from '../lib/command-rules.mjs'
 import { decide, makeScopePredicate } from '../lib/command-decision.mjs'
-import { classifyStatement, capabilityTables } from '../lib/command-classes.mjs'
+import { classifyStatement, capabilityTables, pathTokens } from '../lib/command-classes.mjs'
 import { analyzeCommand } from '../lib/command-analyze.mjs'
 import { makeScriptExpander, scriptNameOf } from '../lib/command-expand.mjs'
 import {
@@ -208,7 +208,7 @@ assert.match(denyReason('bash', 'rm -rf /'), /deny rule/)
 }
 
 // ── ACL reclamation (SDDL strip is pure; spawn helpers stay platform-safe) ──
-  {
+{
     // explicit + inherited copies of the workspace SID are dropped in one pass
     const sddl = 'D:AI(A;OICI;0x110156;;;S-1-4-1-2)(A;OICIID;0x110156;;;S-1-4-1-2)(A;ID;FA;;;BA)'
     const out = stripDaclSddl(sddl, 'S-1-4-1-2')
@@ -225,6 +225,14 @@ assert.match(denyReason('bash', 'rm -rf /'), /deny rule/)
     assert.equal(multiple.count, 2)
     assert.equal(multiple.sddl, 'D:(A;ID;0x1301bf;;;AU)')
 
+    // Object GUID slots must not defeat the match: scan and strip share one
+    // 6-field ACE shape, so a hit can never be reported as revoked while the
+    // ACE stays on disk.
+    const withGuids = 'D:(A;OICI;0x110156;11111111-1111-1111-1111-111111111111;22222222-2222-2222-2222-222222222222;S-1-4-1-2)'
+    assert.equal(parseDaclHits(withGuids, 'S-1-4-1-2').length, 1, 'the scan sees the GUID-bearing ACE')
+    const guidStrip = stripDaclSddl(withGuids, 'S-1-4-1-2')
+    assert.equal(guidStrip.count, 1, 'the strip removes exactly the ACE the scan reports')
+    assert.equal(guidStrip.sddl, 'D:')
     // an empty/short DACL round-trips unchanged
     assert.equal(stripDaclSddl('D:', 'S-1-4-1-1').sddl, 'D:')
 
@@ -1230,8 +1238,17 @@ try {
     assert.equal(kind('yq -i .a f.yml'), 'local-write', 'yq -i writes in place')
     assert.equal(kind('find . -name x'), 'read')
     assert.equal(kind('find . -exec rm {} ;'), 'opaque', 'find -exec runs an arbitrary subcommand, so it is opaque rather than a benign write')
-  assert.equal(kind('find . -delete'), 'destructive', 'find -delete overwrites without ask')
-  assert.equal(kind('find . -fprint out.txt'), 'destructive', 'find -fprint writes a file')
+    assert.equal(kind('find . -delete'), 'destructive', 'find -delete overwrites without ask')
+    assert.equal(kind('find . -fprint out.txt'), 'destructive', 'find -fprint writes a file')
+    // 回归：粘连短选项的值不是纯旗标——列表判定不能吞掉删除/移动，写选项
+    // 也不能藏起它的路径。
+    assert.equal(kind('git branch -Dfeature'), 'destructive', 'a glued -D is a delete, not a listing')
+    assert.equal(kind('git tag -dv1'), 'destructive', 'a glued -d is a delete, not a listing')
+    assert.equal(kind('git branch -vv'), 'read', 'a pure flag cluster still lists')
+    assert.equal(kind('git config core.fsmonitor ./evil.sh'), 'opaque', 'a config key that installs a command is opaque')
+    assert.equal(kind('git config alias.x "!rm -rf /"'), 'opaque', 'a shell alias is code execution')
+    assert.equal(kind('git config user.name x'), 'local-write', 'a plain config write stays local-write')
+    assert.deepEqual(pathTokens('-oD:\\Windows\\x.txt'), ['D:\\Windows\\x.txt'], 'a path glued to a short option is still a path')
     assert.equal(kind('python -c "x"'), 'opaque')
     assert.equal(kind('python --version'), 'read')
     if (process.platform === 'win32') {

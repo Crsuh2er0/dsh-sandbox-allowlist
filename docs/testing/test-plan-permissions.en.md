@@ -4,8 +4,8 @@
 > with local updates to the dsh 0.2.0-rc.2 semantics.
 
 > **Purpose**: this plan lets an executing agent in a session run end-to-end validation of
-> the plugin's three permission configuration kinds (authorized directories `allowedDirs` /
-> command rules `commands` / read restrictions `noRead`). The command-rules part covers a
+> the plugin's four permission configuration kinds (authorized directories `allowedDirs` /
+> per-session authorized directories / command rules `commands` / read restrictions `noRead`). The command-rules part covers a
 > variety of compound and mixed command shapes (`;` `&&` `&` `||` `|` chains, `$()`/backtick
 > substitution, heredoc, redirection, env prefixes, metaprogram expansion, fail-closed
 > structures, broad-rule shapes, and so on).
