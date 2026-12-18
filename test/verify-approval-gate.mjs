@@ -240,6 +240,7 @@ assert.equal(shouldAutoAllow(source([{ pattern: 'mkdir *', action: 'allow' }]), 
 // A prefix that swaps in another executable never rides an allow rule.
 assert.equal(shouldAutoAllow(source([{ pattern: 'git status*', action: 'allow' }]), 'bash', 'GIT_SSH_COMMAND=/tmp/evil git status', ctx), false, 'a code-loading env prefix blocks the allow-rule escalation')
 assert.equal(shouldAutoAllow(source([{ pattern: 'git status*', action: 'allow' }]), 'bash', 'GIT_CONFIG_GLOBAL=/tmp/gitconfig git status', ctx), false, 'a config-source override blocks it too')
+assert.equal(shouldAutoAllow(source([{ pattern: 'git status*', action: 'allow' }]), 'bash', 'GIT_CONFIG=/tmp/gitconfig git status', ctx), false, 'and the plain GIT_CONFIG spelling')
 assert.equal(shouldAutoAllow(source([{ pattern: 'git status*', action: 'allow' }]), 'bash', 'PATH=/tmp/evil git status', ctx), false, 'a hijacked search path blocks the allow-rule escalation')
 
 // a colon-separated option value is a real target, not part of the flag
