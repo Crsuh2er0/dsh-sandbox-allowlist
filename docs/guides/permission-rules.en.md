@@ -138,6 +138,9 @@ and save.
   the authorization manifest (ACE accounting view) is served on Windows only,
   and on other platforms the panel shows a note while the session card keeps
   working.
+- **Validation layers**: the global list is validated by the settings form; the
+  session list is validated by the panel AND again by the server on save
+  (invalid entries are refused instead of being stored-but-never-effective).
 - **Trust boundary**: the session-directory API is served by the local DSH web
   server under the host's own authentication, and it does not check that
   `sessionId` belongs to the caller (an HTTP handler has no session identity).
