@@ -1481,6 +1481,9 @@ try {
     assert.equal(kind('git branch -a'), 'read', 'branch -a lists all branches')
     if (process.platform === 'win32') {
       assert.equal(kind('New-Item -ItemType HardLink -Path ./h -Target ./secret.pem'), 'opaque', 'a hard link shares the target content, so it is opaque')
+      assert.equal(kind('New-Item -Type SymbolicLink -Path ./x -Target ./secret.pem'), 'opaque', 'PowerShell binds unique parameter prefixes')
+      assert.equal(kind('New-Item -ItemType Sym -Path ./x -Target ./secret.pem'), 'opaque', 'and unique value prefixes')
+      assert.equal(kind('New-Item -Item Junction -Path ./j -Target ./real'), 'opaque', 'the junction spelling too')
       assert.equal(kind('New-Item -ItemType Directory -Path ./d'), 'local-write', 'a plain directory stays a local write')
     }
     assert.equal(kind('dotnet tool install --global foo'), 'external', 'dotnet tool install reaches the network')
