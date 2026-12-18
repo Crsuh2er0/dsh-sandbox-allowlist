@@ -274,7 +274,7 @@ assert.ok(!(resolvedBad.extraRoots ?? []).some((root) => canon(root).toLowerCase
 // The save path refuses an over-long list instead of truncating it silently
 // (the panel would otherwise report success for a partial list).
 {
-  const tooMany = Array.from({ length: MAX_SESSION_DIRS + 1 }, (_, i) => `D:\\Over\\dir${i}`)
+  const tooMany = Array.from({ length: MAX_SESSION_DIRS + 1 }, (_, i) => join(tmpdir(), 'over', `dir${i}`))
   const badShape = policy.setSessionDirs('sess-shape', ['relative/path'], wsA)
   assert.equal(badShape.ok, false, 'a relative directory pattern is refused')
   assert.match(String(badShape.error), /notAbsolute/, 'the refusal names the shape problem')
@@ -659,14 +659,14 @@ assert.equal(badIdCharset.error.code, 'session-dirs-failed')
   try {
     const overCap = await api('session-dirs-set', {
       sessionId: 'sess-a',
-      dirs: Array.from({ length: MAX_SESSION_DIRS + 1 }, (_, i) => `D:\\OverApi\\dir${i}`),
+      dirs: Array.from({ length: MAX_SESSION_DIRS + 1 }, (_, i) => join(tmpdir(), 'over-api', `dir${i}`)),
     })
     assert.equal(overCap.ok, false, 'an over-long list is refused by the API')
     assert.equal(overCap.error.code, 'session-dirs-failed')
     assert.match(String(overCap.error.message), /too many directories/, 'the API error carries the cap reason')
     const exactCap = await api('session-dirs-set', {
       sessionId: 'sess-exact',
-      dirs: Array.from({ length: MAX_SESSION_DIRS }, (_, i) => `D:\\Exact\\dir${i}`),
+      dirs: Array.from({ length: MAX_SESSION_DIRS }, (_, i) => join(tmpdir(), 'exact', `dir${i}`)),
     })
     assert.equal(exactCap.ok, true, 'exactly the cap is accepted')
   } finally {

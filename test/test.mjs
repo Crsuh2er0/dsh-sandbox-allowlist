@@ -659,8 +659,12 @@ try {
   assert.equal(dirPatternIssue(join(parse(process.cwd()).root, '*')), 'rootPath', 'a wildcard under the root is refused')
   assert.equal(dirPatternIssue('  '), 'empty', 'a blank pattern is refused')
   assert.equal(dirPatternIssue(42), 'notString', 'a non-string is refused')
-  assert.equal(dirPatternIssue('\\\\server\\share\\logs'), 'uncPath', 'a UNC share path is refused')
-  assert.throws(() => expandTrustedRoots('\\\\server\\share'), /UNC/, 'the expansion guard refuses UNC too')
+  // UNC: the drive-style spelling is absolute only on Windows, while the
+  // forward-slash form is absolute on POSIX too, so the guard is exercised on
+  // both platforms with the spelling each one accepts.
+  const uncPattern = process.platform === 'win32' ? '\\\\server\\share\\logs' : '//server/share/logs'
+  assert.equal(dirPatternIssue(uncPattern), 'uncPath', 'a UNC share path is refused')
+  assert.throws(() => expandTrustedRoots(uncPattern), /UNC/, 'the expansion guard refuses UNC too')
   // The match cap is reported instead of silently shrinking the grant set.
   {
     const wide = mkdtempSync(join(tmpdir(), 'dsh-wide-'))

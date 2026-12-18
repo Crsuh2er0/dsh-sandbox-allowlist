@@ -1288,6 +1288,7 @@ const STATE_API = '/sandbox-allowlist/api'
  * 404，重试让入口在服务端半件就绪后自动出现，而不是把入口掐死。
  */
 function probeStateSupported(): Promise<boolean> {
+  const ATTEMPT_TIMEOUT = 3000
   const ATTEMPT_GAP = 1200
   const DEADLINE = 12000
   const started = Date.now()
@@ -1301,6 +1302,9 @@ function probeStateSupported(): Promise<boolean> {
       resolve(value)
     }
     const attempt = (controller: AbortController) => {
+      // A single attempt must not hang the whole probe: abort it after
+      // ATTEMPT_TIMEOUT so the retry window keeps its meaning.
+      const abortTimer = setTimeout(() => controller.abort(), ATTEMPT_TIMEOUT)
       fetch(`${STATE_API}/session-dirs`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}', signal: controller.signal })
         .then(async (response) => {
           if (!response.ok) throw new Error(`HTTP ${response.status}`)
@@ -1313,6 +1317,7 @@ function probeStateSupported(): Promise<boolean> {
           if (Date.now() - started >= DEADLINE) { finish(false); return }
           timer = setTimeout(() => attempt(new AbortController()), ATTEMPT_GAP)
         })
+        .finally(() => clearTimeout(abortTimer))
     }
     attempt(new AbortController())
   })
