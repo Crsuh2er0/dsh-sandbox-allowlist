@@ -233,7 +233,9 @@ why a PowerShell pipeline does not require enumerating every cmdlet.
 ### Notes
 - **The command string is normalised** (whitespace collapsed); program names are
   case-insensitive on Windows while **arguments keep their case** (`git branch -d *` does
-  not match `-D`). The program token is normalised first (path, quotes and `.exe`/`.cmd`-style suffixes
+  not match `-D`). **git subcommand names** are folded by git itself (`git STASH drop`
+  is `git stash drop`), while **option and action names are not** (`--OURS`,
+  `stash DROP` are not valid spellings). The program token is normalised first (path, quotes and `.exe`/`.cmd`-style suffixes
   stripped) before matching — `git *` also matches
   `"C:\Program Files\Git\git.exe" status`;
 - `*` matches any number of characters, `?` matches a single character; rules are anchored at

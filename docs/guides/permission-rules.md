@@ -180,7 +180,9 @@ dsh 的 bash / pwsh 工具执行命令前可能弹审批；命令被沙箱拒绝
 
 ### 注意
 - **命令字符串会规范化**（折叠空格）；程序名在 Windows 上大小写不敏感，**参数大小写敏感**
-  （`git branch -d *` 不匹配 `-D`）。程序 token 会先归一化
+  （`git branch -d *` 不匹配 `-D`）。**git 的子命令名**本身由 git 折叠大小写
+  （`git STASH drop` 等同 `git stash drop`），**选项名与动作名不折叠**
+  （`--OURS`、`stash DROP` 都不是合法写法）。程序 token 会先归一化
   （去路径、去引号、去 `.exe`/`.cmd` 类后缀）再参与匹配——`git *` 也能匹配
   `"C:\Program Files\Git\git.exe" status`；
 - `*` 匹配任意多字符、`?` 匹配单个字符；规则锚定在命令开头（`git *` 不会误匹配
