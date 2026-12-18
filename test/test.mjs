@@ -672,6 +672,13 @@ try {
   assert.ok(midStar.has(join(shared, 'logs')), '** spans zero segments in the middle')
   assert.ok(midStar.has(join(shared, 'data', 'logs')), '** still spans a segment in the middle')
 
+  // A static prefix that resolves to a volume root is refused even with `..`.
+  if (process.platform === 'win32') {
+    assert.throws(() => expandTrustedRoots('D:\\..\\**'), /filesystem root/, 'a prefix resolving to the volume root is refused')
+  } else {
+    assert.throws(() => expandTrustedRoots('/opt/../**'), /filesystem root/, 'a prefix resolving to the root is refused')
+  }
+
   // missing literal → empty, never an error
   assert.deepEqual(expandTrustedRoots(join(base, 'Nope')), [])
   // an existing FILE is not a root: it would grant an ACE on a single file and
@@ -788,6 +795,9 @@ try {
   // 回归：中段的 `**/` 也要匹配零段（Vault 直属文件），文档示例正是 D:\Vault\**\*.key
   // A trailing separator on the subtree form must not silently disable it.
   const trailingSep = compileNoReadRules([{ pattern: 'D:\\Mid\\**\\', action: 'deny' }])
+  assert.equal(resolveNoRead(trailingSep, 'D:\\Mid\\a.key')?.action, 'deny', 'a trailing separator still means the subtree')
+  const extended = compileNoReadRules([{ pattern: '\\\\?\\D:\\Mid', action: 'deny' }])
+  assert.equal(resolveNoRead(extended, 'D:\\Mid\\a.txt')?.action, 'deny', 'an extended-length spelling names the same directory')
   assert.equal(resolveNoRead(trailingSep, 'D:\\Mid\\a.key')?.action, 'deny', 'a trailing separator still means the subtree')
   const midStarStar = compileNoReadRules([{ pattern: 'D:\\Mid\\**\\*.key', action: 'deny' }])
   assert.equal(resolveNoRead(midStarStar, 'D:\\Mid\\a.key')?.action, 'deny', '**/ matches zero segments (direct child)')
@@ -1538,6 +1548,8 @@ try {
     assert.equal(inScope('D:evil'), false, 'a drive-relative path cannot be proven in scope')
     assert.equal(inScope('..'), false, 'a bare parent directory escapes the workspace')
     assert.equal(inScope('.'), true, 'a bare current directory stays inside')
+    const pwshScope = makeScopePredicate(['D:/Repo'], 'D:/Repo', 'pwsh')
+    assert.equal(pwshScope('`D:/Elsewhere/x'), false, 'a pwsh backtick-escaped path cannot be proven in scope')
     assert.equal(inScope('D:'), false, 'a bare drive names its cwd')
     assert.equal(inScope('../../Elsewhere/x'), false, '.. escapes are resolved before the check')
     assert.equal(inScope('~/.ssh/id_rsa'), false, 'home-relative paths leave the workspace')
