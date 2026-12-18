@@ -556,8 +556,12 @@ assert.match(denyReason('bash', 'rm -rf /'), /deny rule/)
       const digest = createHash('sha256').update(realpathSync.native(dir), 'utf8').digest()
       const expected = `S-1-4-${digest.readUInt32LE(0) % (2 ** 30 - 1) + 1}-${digest.readUInt32LE(4) % (2 ** 30 - 1) + 1}`
       assert.equal(writeSidForDirectory(dir), expected)
-      const flipped = dir.replace(/[a-z]/, (ch) => ch.toUpperCase())
-      assert.equal(writeSidForDirectory(flipped), expected, 'canonicalization folds case/alias spellings')
+      // 大小写折叠只在 win32 成立：POSIX 上大小写不同的拼写是两个目录，
+      // realpath 也不会合并（CI 的 macOS job 会执行本文件）。
+      if (process.platform === 'win32') {
+        const flipped = dir.replace(/[a-z]/, (ch) => ch.toUpperCase())
+        assert.equal(writeSidForDirectory(flipped), expected, 'canonicalization folds case/alias spellings')
+      }
       assert.notEqual(writeSidForDirectory(join(dirBase, 'other')), expected, 'another workspace derives another SID')
       // 目录不存在也能重算（工作区已删除的残留识别场景）：形状正确且不与
       // 存在的目录撞 SID
@@ -1249,6 +1253,13 @@ try {
     assert.equal(kind('git config alias.x "!rm -rf /"'), 'opaque', 'a shell alias is code execution')
     assert.equal(kind('git config user.name x'), 'local-write', 'a plain config write stays local-write')
     assert.deepEqual(pathTokens('-oD:\\Windows\\x.txt'), ['D:\\Windows\\x.txt'], 'a path glued to a short option is still a path')
+    assert.deepEqual(pathTokens('-Path:D:\\Secrets\\log.txt'), ['D:\\Secrets\\log.txt'], 'a colon-separated option value is still a path')
+    assert.deepEqual(pathTokens('-t:'), [], 'a colon separator argument is not a path')
+    const colonWrite = classifyStatement(describeStatement('Out-File -FilePath:D:\\Secrets\\log.txt'), { inScope: (token) => !token.startsWith('D:') })
+    assert.deepEqual(colonWrite.outside, ['D:\\Secrets\\log.txt'], 'the colon form is scope-checked like the spaced form')
+    assert.equal(kind('git checkout important.txt'), 'destructive', 'a bare file name discards working-tree changes')
+    assert.equal(kind('git checkout main'), 'local-write', 'a branch switch is not destructive')
+    assert.equal(kind('git rm x.txt'), 'destructive', 'git rm deletes the tracked file')
     assert.equal(kind('python -c "x"'), 'opaque')
     assert.equal(kind('python --version'), 'read')
     if (process.platform === 'win32') {

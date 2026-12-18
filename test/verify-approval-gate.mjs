@@ -227,6 +227,24 @@ assert.equal(
 )
 
 
+// read-only: the sandbox refuses writes, so the capability baseline must not
+// escalate them (that would silently turn the mode into an unsandboxed one).
+assert.equal(shouldAutoAllow(source([]), 'bash', 'mkdir ./x', { ...ctx, mode: 'read-only' }), false, 'a read-only session never auto-escalates a write')
+assert.equal(shouldAutoAllow(source([]), 'bash', 'mkdir ./x', { ...ctx, mode: 'workspace-write' }), true, 'workspace-write keeps the benign baseline')
+assert.equal(shouldAutoAllow(source([{ pattern: 'mkdir *', action: 'allow' }]), 'bash', 'mkdir ./x', { ...ctx, mode: 'read-only' }), true, 'an explicit allow rule still authorizes in read-only')
+
+// a colon-separated option value is a real target, not part of the flag
+assert.equal(
+  shouldAutoAllow(
+    source([]),
+    'pwsh',
+    'Get-Content -Path:secret.pem',
+    { ...ctx, noRead: (path) => (path.endsWith('.pem') ? { pattern: '*.pem', action: 'deny' } : null) },
+  ),
+  false,
+  'a colon-separated bare file name still hits a file-name noRead rule',
+)
+
 // ── pure: pattern rules judge per statement ────────────────────────────────
 const argvRules = [
   { pattern: 'git status*', action: 'allow' },
