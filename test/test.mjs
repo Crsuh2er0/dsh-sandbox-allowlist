@@ -1478,6 +1478,8 @@ try {
     assert.equal(kind('git help git'), 'read', 'plain help only reads')
     assert.equal(kind('pnpm exec powershell -enc AAA'), 'unknown', 'exec runs an arbitrary program, so no shortcut')
     assert.equal(kind('git checkout --patch'), 'destructive', 'checkout --patch discards working-tree changes')
+    assert.equal(kind('git switch --discard-changes topic'), 'destructive', 'the long spelling of -f discards changes too')
+    assert.equal(kind('git checkout --discard-changes'), 'destructive', 'checkout accepts it as well')
     assert.equal(kind('npm view react'), 'external', 'viewing a package queries the registry over the network')
     assert.equal(kind('npm outdated'), 'external', 'outdated queries the registry too')
     assert.equal(kind('npm ls'), 'read', 'listing the local tree stays a read')
