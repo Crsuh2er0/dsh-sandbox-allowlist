@@ -1446,6 +1446,7 @@ try {
     assert.equal(kind('git commit -m x'), 'local-write', 'a message flag avoids it')
     assert.equal(kind('git commit --amend --no-edit'), 'local-write', '--no-edit too')
     assert.equal(kind('git commit --reedit-message HEAD~1'), 'opaque', 're-edit means the editor opens')
+    assert.equal(kind('git commit --reedit-message=HEAD'), 'opaque', 'the = form is the same option')
     assert.equal(kind('git commit -c HEAD~1'), 'opaque', 'the short -c is the same')
     assert.equal(kind('git commit -C HEAD~1'), 'local-write', 'capital -C reuses the message without the editor')
     assert.equal(kind('git merge feature'), 'opaque', 'merge opens the editor for the merge message')
