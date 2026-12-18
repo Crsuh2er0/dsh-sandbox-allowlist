@@ -1742,6 +1742,12 @@ try {
     assert.ok(variableRedirect.unresolved.some((item) => item.kind === 'variable-path'), 'a variable redirect target is unresolved')
     const variablePath = analyzeCommand('mkdir $HOME/evil', 'bash', { inScope: () => true })
     assert.ok(variablePath.unresolved.some((item) => item.kind === 'variable-path'), 'a variable path token is unresolved')
+    // 回归：自动变量豁免只属于 pwsh。bash 没有这些自动变量，`$host` 是普通
+    // 运行时变量，必须 fail-closed（否则 `cp secret.txt $host` 会被当成界内相对路径）。
+    const bashHost = analyzeCommand('mkdir $host', 'bash', { inScope: () => true })
+    assert.ok(bashHost.unresolved.some((item) => item.kind === 'variable-path'), 'bash $host is a runtime variable')
+    const pwshHost = analyzeCommand('mkdir $host', 'pwsh', { inScope: () => true })
+    assert.equal(pwshHost.unresolved.some((item) => item.kind === 'variable-path'), false, 'pwsh automatic variables are values, not paths')
 
     // 回归（C2）：链式重定向的每个目标都要单独过 scope 检查
     const chained = analyzeCommand('echo pwned > ./ok.txt>D:/Elsewhere/evil.txt', 'bash', {
