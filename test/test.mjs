@@ -649,6 +649,13 @@ try {
     assert.ok(reads <= 2, `literal-anchored walk reads at most anchor+nested, got ${reads}`)
   }
 
+  // `**/` spans zero segments here too (the walk and the matcher agree)
+  mkdirSync(join(shared, 'logs'), { recursive: true })
+  mkdirSync(join(shared, 'data', 'logs'), { recursive: true })
+  const midStar = new Set(expandTrustedRoots(join(shared, '**', 'logs')))
+  assert.ok(midStar.has(join(shared, 'logs')), '** spans zero segments in the middle')
+  assert.ok(midStar.has(join(shared, 'data', 'logs')), '** still spans a segment in the middle')
+
   // missing literal → empty, never an error
   assert.deepEqual(expandTrustedRoots(join(base, 'Nope')), [])
   // an existing FILE is not a root: it would grant an ACE on a single file and
@@ -746,7 +753,7 @@ try {
   assert.equal(hit('D:/x/vault/a.txt').pattern, '**/vault/**')
   assert.equal(hit('D:/x/vault/deep/a.txt').action, 'deny')
   assert.equal(hit('D:/x/vaulty/a.txt'), null, 'segment boundary respected')
-  assert.equal(hit('vault/a.txt'), null, 'relative path without a leading separator misses the anchored pattern')
+  assert.equal(hit('vault/a.txt').pattern, '**/vault/**', 'a relative path matches too: a leading **/ spans zero segments')
 
   // 回归（M2）：目录级规则对分隔符变体不漏判——模型可用 D:/dir 代替 D:\dir
   const vaultRules = compileNoReadRules([{ pattern: 'D:\\Vault', action: 'deny' }])
@@ -757,6 +764,10 @@ try {
     'separator direction is unified on Windows only',
   )
   assert.equal(resolveNoRead(vaultRules, 'D:\\Vault\\secret.txt')?.action, 'deny', 'the canonical spelling still matches')
+  // 回归：中段的 `**/` 也要匹配零段（Vault 直属文件），文档示例正是 D:\Vault\**\*.key
+  const midStarStar = compileNoReadRules([{ pattern: 'D:\\Mid\\**\\*.key', action: 'deny' }])
+  assert.equal(resolveNoRead(midStarStar, 'D:\\Mid\\a.key')?.action, 'deny', '**/ matches zero segments (direct child)')
+  assert.equal(resolveNoRead(midStarStar, 'D:\\Mid\\deep\\a.key')?.action, 'deny', '**/ still matches deeper levels')
   assert.equal(resolveNoRead(vaultRules, 'D:/Vault2/secret.txt'), null, 'segment boundary respected across separators')
   // 尾部斜杠：规则侧与目标侧的尾分隔符都归一，行为有断言兜底
   const slashed = compileNoReadRules([{ pattern: 'D:/bank/', action: 'deny' }])
@@ -1281,6 +1292,10 @@ try {
     assert.equal(kind('New-ItemProperty HKCU:\\Software\\x -Name y -Value z'), 'opaque', 'a registry write is not a benign file write')
     // A patch writes wherever its CONTENT says: no capability-class shortcut.
     assert.equal(kind('git apply p.patch'), 'opaque', 'git apply writes paths named inside the patch')
+    assert.equal(kind('git rebase -x rm -rf / main'), 'opaque', 'rebase --exec runs arbitrary commands')
+    assert.equal(kind('git submodule add https://x'), 'external', 'cloning a submodule reaches the network')
+    assert.equal(kind('git submodule status'), 'read', 'listing submodules reads')
+    assert.deepEqual(pathTokens('-o../../outside/x'), ['../../outside/x'], 'a glued relative value is still a path')
     // A glob argument has no literal rule form: proposing `rm **` would
     // authorize more than the command did.
     assert.equal(suggestRule({ program: 'rm', rest: '*' }), null, 'a glob argument proposes no widening rule')
