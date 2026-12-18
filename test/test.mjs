@@ -1307,6 +1307,8 @@ try {
     assert.equal(kind('git diff -c diff.x.command=sh'), 'opaque', 'per-driver commands are program installs')
     assert.equal(kind('git config diff.mine.command evil'), 'opaque', 'a multi-character driver name is covered too')
     assert.equal(kind('git status -c blame.mine.markup=evil'), 'opaque', 'and the blame driver')
+    assert.equal(kind('git log -c pager.log=./evil.sh'), 'opaque', 'a per-subcommand pager is a program too')
+    assert.equal(kind('git diff --config-env pager.diff=EVIL'), 'opaque', 'and --config-env covers it')
     assert.deepEqual(pathTokens('cp "D:\\Shared\\Tools x\\secret" out'), ['D:\\Shared\\Tools x\\secret'], 'a quoted path with spaces stays one token')
     const toolsScope = makeScopePredicate(['D:/Shared/Tools'], 'D:/Shared/Tools')
     const spacedWrite = classifyStatement(describeStatement('cp "D:\\Shared\\Tools x\\secret" out'), { inScope: toolsScope })

@@ -13,7 +13,7 @@
 1. 授权清单 v2 与即时落盘（`lib/grant-manifest.mjs`）；
 2. 对账引擎强化（`lib/policy.mjs`：排除清扫、pendingRevoke 重试、v1 迁移补记 grantedAt、父先子后剥离）；
 3. 会话区授权状态面板 host 半件（`lib/state-routes.mjs`，自建路由 + 统一信封）；
-4. 客户端半件（`src/client/index.tsx` → 构建产物 `lib/client.js` 的状态面板弹层）；
+4. 客户端半件（等价源 `src/client/index.tsx` ↔ 手写运行时产物 `lib/client.js` 的状态面板弹层）；
 5. KI-2 孤儿授权发现清理（`lib/acl-scan.mjs`、`scripts/verify-ace.mjs`）。
 
 **排除项**：审批弹框结构化文案（可行性报告方案一/二）的专项测试**不做扩展**——
@@ -130,7 +130,7 @@ npm test && npm run test:client && npm run test:dry-mount \
 
 - dry-mount 用真实 PowerShell 改临时目录 DACL：断言失败中断时靠退出钩子兜底清理，
   新用例必须沿用该模式；制造「不可写目录」类夹具要保证还原。
-- `lib/client.js` 是构建产物（`npm run build:client` 生成），verify-client-editor 直测
-  产物文本 + 运行时渲染：若产品端 TSX 有改动需先重建再测（本计划不涉及产品改动，
-  仅在发现产物与源码不同步时报告）。
+- `lib/client.js` 是**手写运行时产物**，`src/client/index.tsx` 是等价参考源；`build:client`
+  只做类型检查（`tsc --noEmit`），不生成文件。改任一侧都必须同步另一侧，
+  verify-client-editor 直测产物文本 + 运行时渲染，并由防漂移断言守护。
 - locale 断言锚定 key（如 `status.empty`）与关键实词，不锚整句，降低文案微调碎断。
