@@ -1385,6 +1385,14 @@ try {
     const posixRoots = makeScopePredicate(['/home/me/repo'], '/home/me/repo')
     assert.equal(posixRoots('/home/me/repo/a.ts'), true, 'POSIX absolute tokens compare on a POSIX-rooted host')
     assert.equal(posixRoots('/etc/passwd'), false, 'and still refuse paths outside the roots')
+    // Case folding is Windows-only: on a case-sensitive host /home/me/Repo is a
+    // DIFFERENT directory, so its children must not count as in scope.
+    const caseRoots = makeScopePredicate(['/home/me/Repo'], '/home/me/Repo')
+    assert.equal(
+      caseRoots('/home/me/repo/a.ts'),
+      process.platform === 'win32',
+      'a case-different sibling is in scope on Windows only',
+    )
   }
 
   // ── meta-program expansion (package.json scripts) ─────────────────────────
