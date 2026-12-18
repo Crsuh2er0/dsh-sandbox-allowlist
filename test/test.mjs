@@ -1783,6 +1783,10 @@ try {
     assert.equal(restoreOutside.escalate, false, 'restore targets are checked too')
     const driveRelative = escalate({ rules: [{ pattern: 'curl *', action: 'allow' }], default: 'delegate' }, 'curl -o D:evil https://example.com')
     assert.equal(driveRelative.escalate, false, 'a drive-relative target is unprovable, so it blocks too')
+    for (const target of ['..', '\\Windows\\Temp\\evil']) {
+      const relative = escalate({ rules: [{ pattern: 'curl *', action: 'allow' }], default: 'delegate' }, `curl -o ${target} https://example.com`)
+      assert.equal(relative.escalate, false, `a relative/rooted target (${target}) is checked like any other path`)
+    }
     const multilineDeny = sandbox({ rules: [{ pattern: 'rm *', action: 'deny' }], default: 'delegate' }, 'rm -rf "a\nb"')
     assert.equal(multilineDeny.verdict, 'deny', 'a deny rule still matches when a quoted argument spans lines')
     assert.equal(denyWins.verdict, 'deny', 'deny outranks allow across statements')
