@@ -756,8 +756,12 @@ if (process.platform === 'win32') {
       req.method = verb
       req.url = url
       const res = {
+        // The contract is "HTTP always 200": give the fake a real status field
+        // so the assertion below can actually fail.
+        statusCode: 200,
         headers: {}, body: null,
         setHeader(name, value) { this.headers[name.toLowerCase()] = value },
+        writeHead(code) { this.statusCode = code },
         end(payload) { this.body = payload },
       }
       await httpHandler(req, res)
@@ -765,7 +769,7 @@ if (process.platform === 'win32') {
     }
     // ① 非 POST → bad-method 信封，状态码从不改写、content-type 恒 JSON
     const getRes = await httpCall('GET', '/sandbox-allowlist/api/state')
-    assert.equal(getRes.statusCode, undefined, 'the adapter never sets a non-200 status')
+    assert.equal(getRes.statusCode, 200, 'the adapter never sets a non-200 status')
     assert.equal(getRes.headers['content-type'], 'application/json; charset=utf-8')
     const getEnvelope = JSON.parse(getRes.body)
     assert.equal(getEnvelope.ok, false)

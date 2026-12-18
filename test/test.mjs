@@ -1578,6 +1578,12 @@ try {
       process.platform === 'win32',
       'a case-different sibling is in scope on Windows only',
     )
+    // Injected identity resolver: a link inside a root that points outside it
+    // must not count as in scope (the fence checks identity; so must we).
+    const linkedScope = makeScopePredicate(['D:/Shared/Tools'], 'D:/Shared/Tools', 'bash',
+      (value) => value.replace('D:/Shared/Tools/link', 'C:/Windows'))
+    assert.equal(linkedScope('D:/Shared/Tools/link/evil'), false, 'a link inside the root does not extend it')
+    assert.equal(linkedScope('D:/Shared/Tools/plain'), true, 'a plain path stays in scope')
   }
 
   // ── meta-program expansion (package.json scripts) ─────────────────────────
