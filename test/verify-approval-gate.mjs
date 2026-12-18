@@ -245,6 +245,14 @@ assert.equal(
   'a colon-separated bare file name still hits a file-name noRead rule',
 )
 
+// A deny rule is the user's explicit intent: it holds even when another part
+// of the command cannot be parsed (fail-closed is not permission to ignore it).
+assert.equal(
+  decide({ source: source([{ pattern: 'rm *', action: 'deny' }]), tool: 'bash', command: "rm -rf ./b && echo 'oops", phase: 'sandbox' }).verdict,
+  'deny',
+  'a deny rule survives an unresolved sibling statement',
+)
+
 // ── pure: pattern rules judge per statement ────────────────────────────────
 const argvRules = [
   { pattern: 'git status*', action: 'allow' },

@@ -308,7 +308,7 @@ anchor to the deployment's default mode and keep applying.
 ### Decision trail and rule proposals
 - Every decision is appended to `$DSH_HOME/sandbox-allowlist-decisions.jsonl` (verdict,
   reason, per-command capability class, whether it may escalate); the log rotates at
-  2 MiB and keeps 3 historical copies, so it never grows unbounded;
+  2 MiB and keeps at most 3 files in total (the current one plus 2 historical copies), so it never grows unbounded;
 - when a manual confirmation is needed, the prompt text explains **why it was not
   auto-approved** and **which rule could be added**;
 - repeatedly hand-approving commands of the same shape accumulates candidate rules, written

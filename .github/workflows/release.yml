@@ -57,6 +57,7 @@ jobs:
           npm run test:matrix
           npm run test:read-gate
           npm run test:client
+          npm run test:session-dirs
           npm run test:dry-mount
 
       - name: Pack

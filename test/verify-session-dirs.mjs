@@ -703,6 +703,10 @@ assert.ok(ctxA.roots.some((root) => canon(root).toLowerCase() === canon(sessionD
 assert.ok(ctxA.roots.some((root) => canon(root).toLowerCase() === canon(globalDir).toLowerCase()), 'the command context carries the global directory')
 assert.equal(ctxA.cwd, wsA, 'the command context cwd is the session workspace root')
 // Without a session it falls back to the instance root + global roots.
+// The context carries the session's projected mode: the escalation gate uses
+// it to keep a read-only session from auto-approving writes.
+assert.equal(policy._sessionMode(sessionA), policy.defaultMode, 'the session mode projects to the deployment default without an override')
+assert.equal(policy._commandContext(sessionA).mode, policy.defaultMode, 'the command context carries that mode')
 const ctxNone = policy._commandContext()
 assert.ok(ctxNone.roots.some((root) => canon(root).toLowerCase() === canon(wsA).toLowerCase()), 'the instance-root context carries the instance workspace root')
 assert.ok(!ctxNone.roots.some((root) => canon(root).toLowerCase() === canon(sessionDirA).toLowerCase()), 'the instance-root context carries no session directories')

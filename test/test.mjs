@@ -609,6 +609,10 @@ try {
   // trailing `**` → the root itself plus every existing descendant
   const tree = new Set(expandTrustedRoots(join(shared, '**')))
   assert.ok(tree.has(shared), '** includes the anchor root')
+  // A trailing `**` anchors only when it is the WHOLE tail: `Shared\*\**`
+  // must not authorize Shared itself.
+  assert.ok(!new Set(expandTrustedRoots(join(shared, '*', '**'))).has(shared), 'a wildcard before ** does not grant the anchor')
+  assert.ok(!new Set(expandTrustedRoots(join(shared, 'meta**'))).has(shared), 'a segment-embedded ** does not grant the anchor')
   assert.ok(tree.has(sharedA) && tree.has(sharedB) && tree.has(deep), '** includes descendants')
 
   // single `*` → immediate children only, never the parent
@@ -1265,6 +1269,10 @@ try {
     assert.equal(kind('git stash drop'), 'destructive', 'dropping a stash discards uncommitted work')
     assert.equal(kind('git stash list'), 'read', 'listing stashes stays a read')
     assert.equal(kind('git worktree remove ../x'), 'destructive', 'removing a worktree deletes it')
+    // Script blocks are code: executable constructs must not ride `read`.
+    assert.equal(kind('Where-Object { iex $input }'), 'opaque', 'a script block invoking code is opaque')
+    assert.equal(kind('Where-Object { $_.Length -gt 1000 }'), 'read', 'a plain property filter stays a read')
+    assert.equal(kind('Select-Object { .\\x.ps1 }'), 'opaque', 'dot-sourcing inside a block is opaque')
     // A glob argument has no literal rule form: proposing `rm **` would
     // authorize more than the command did.
     assert.equal(suggestRule({ program: 'rm', rest: '*' }), null, 'a glob argument proposes no widening rule')

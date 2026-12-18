@@ -147,7 +147,9 @@ try {
   } else {
     const args = ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', scriptFile, '-dirsJson', dirsFile]
     if (host.pin51) args.push('-Pin51')
-    const result = spawnSync(host.exe, args, { encoding: 'utf8', windowsHide: true })
+    // Same bounds as the library pass: a hung PowerShell or a large tree's
+    // JSON must not block the script forever or overflow the default 1 MB buffer.
+    const result = spawnSync(host.exe, args, { encoding: 'utf8', windowsHide: true, timeout: 120_000, maxBuffer: 32 * 1024 * 1024 })
     if (result.status !== 0) {
       console.error(`reclaim failed (${host.exe} exit ${result.status})`)
       if (result.stderr) console.error(result.stderr.trim().slice(0, 500))
