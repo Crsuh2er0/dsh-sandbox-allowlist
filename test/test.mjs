@@ -1295,6 +1295,10 @@ try {
     assert.equal(kind('git rebase -x rm -rf / main'), 'opaque', 'rebase --exec runs arbitrary commands')
     assert.equal(kind('git submodule add https://x'), 'external', 'cloning a submodule reaches the network')
     assert.equal(kind('git submodule status'), 'read', 'listing submodules reads')
+    assert.equal(kind('git submodule update --init'), 'external', 'submodule update fetches from the remote')
+    assert.equal(kind('git -c core.hooksPath=/tmp/h commit'), 'opaque', 'a -c config that installs a program is opaque')
+    assert.equal(kind('git -c credential.helper=!sh push'), 'opaque', 'a credential helper runs a program')
+    assert.equal(kind('ln -s target link'), 'opaque', 'ln mints a new name for an existing target')
     assert.deepEqual(pathTokens('-o../../outside/x'), ['../../outside/x'], 'a glued relative value is still a path')
     // rg --pre runs a program per file; jq -o writes its output.
     assert.equal(kind('rg --pre=evil .'), 'opaque', 'rg --pre executes a program')
