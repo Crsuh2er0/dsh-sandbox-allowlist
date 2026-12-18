@@ -268,6 +268,7 @@ assert.match(denyReason('bash', 'rm -rf /'), /deny rule/)
       assert.deepEqual(migratedRecord.history, [])
       saveManifest(file, migrated)
       assert.equal(loadManifest(file).needsWriteBack, undefined) // written back in v2
+      assert.equal(migrated.needsWriteBack, undefined, 'the in-memory migration marker is cleared too')
 
       // round-trip: a full v2 record (roots + pendingRevoke + history) survives
       const manifest = { version: MANIFEST_VERSION, workspaces: {} }

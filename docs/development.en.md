@@ -62,13 +62,17 @@ Source `src/client/index.tsx`, with the hand-written runtime equivalent `lib/cli
 copy goes through the host locale service (`ctx.locale`, namespace `sandbox-allowlist`);
 the dictionaries live in `src/client/locales.ts` (zh source of truth + en mirror, with
 one inlined copy in `lib/client.js`). The i18n dictionary work was adopted from the
-contribution by Bernd Weymann ([@weymann](https://github.com/weymann)). To rebuild from
-source:
+contribution by Bernd Weymann ([@weymann](https://github.com/weymann)).
+`lib/client.js` is a **hand-maintained** runtime artifact (`__ModuleLoader__` format)
+and `src/client/index.tsx` is its equivalent reference source: a change on either
+side must be mirrored on the other, guarded by the drift assertions in
+`test:client`. `build:client` only type-checks the source (`tsc --noEmit`); it
+produces no file:
 
 ```bash
 # Inside the dsh development repository's pnpm workspace (client deps must resolve)
 pnpm install
-pnpm run build:client      # tsc + tsdown → lib/client.js (__ModuleLoader__ format)
+pnpm run build:client      # type-check src/client only (emits nothing)
 ```
 
 Only once the artifact is in place may package.json declare `dsh.client.inject`

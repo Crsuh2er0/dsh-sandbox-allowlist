@@ -312,7 +312,9 @@ anchor to the deployment's default mode and keep applying.
   auto-approved** and **which rule could be added**;
 - repeatedly hand-approving commands of the same shape accumulates candidate rules, written
   to `$DSH_HOME/sandbox-allowlist-proposals.json` and surfaced in the model context
-  (**proposals only — never applied automatically**).
+  (**proposals only — never applied automatically**). The counters live in the process and
+  reset on a plugin reload or host restart; the file is a snapshot for copying rules by hand,
+  and the plugin never reads it back.
 
 > **Design trade-off**: how much authority one `allow` rule grants depends on whether it
 > permits a "command text" or "what the command actually does". This plugin splits the

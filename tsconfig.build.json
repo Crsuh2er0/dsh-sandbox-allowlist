@@ -1,8 +1,7 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {
-    "noEmit": false,
-    "outDir": "lib"
+    "noEmit": true
   },
   "include": ["src/client"]
 }

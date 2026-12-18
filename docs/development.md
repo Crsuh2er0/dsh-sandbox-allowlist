@@ -53,12 +53,15 @@ write 工具写授权目录应成功且无审批；写工作区外**非**可信�
 `test:client` 有防漂移断言）。界面文案全部走宿主词典服务（`ctx.locale`，
 namespace `sandbox-allowlist`），词典在 `src/client/locales.ts`（zh 真源 + en 镜像，
 `lib/client.js` 内联同步一份）。i18n 词典化改造采纳自
-Bernd Weymann（[@weymann](https://github.com/weymann)）的贡献。从源码重建：
+Bernd Weymann（[@weymann](https://github.com/weymann)）的贡献。`lib/client.js` 是
+**手工维护**的运行时产物（`__ModuleLoader__` 格式），`src/client/index.tsx` 是等价
+参考源：改任一侧都必须同步另一侧，由 `test:client` 的防漂移断言守护。`build:client`
+只做源码的类型检查（`tsc --noEmit`），不生成产物：
 
 ```bash
 # 在 dsh 开发仓库的 pnpm workspace 中（client 依赖需可解析）
 pnpm install
-pnpm run build:client      # tsc + tsdown → lib/client.js（__ModuleLoader__ 格式）
+pnpm run build:client      # 仅类型检查 src/client（不产出文件）
 ```
 
 产物就位后 package.json 的 `dsh.client.inject` 才能声明（`inject` 意为「工厂必须

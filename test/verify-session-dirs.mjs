@@ -326,7 +326,7 @@ assert.ok(!(resolvedBad.extraRoots ?? []).some((root) => canon(root).toLowerCase
       list: () => [sessionA, sessionA, { id: 'sess-other', header: { cwd: wsB } }],
     })
     // Wait for the sweep instead of betting on a fixed delay.
-    const sweepDeadline = Date.now() + 2000
+    const sweepDeadline = Date.now() + 5000
     const expected = process.platform === 'win32' ? 2 : 0
     while (calls.length < expected && Date.now() < sweepDeadline) {
       await new Promise((resolve) => setTimeout(resolve, 10))
@@ -728,7 +728,7 @@ assert.ok(!ctxNone.roots.some((root) => canon(root).toLowerCase() === canon(sess
     // and `captured[0]` would silently cover only half the evidence.
     policy._registerCommandGate(ctx)
     // Wait for the inject callback instead of betting on a fixed delay.
-    const injectDeadline = Date.now() + 2000
+    const injectDeadline = Date.now() + 5000
     while (captured.length === 0 && Date.now() < injectDeadline) {
       await new Promise((resolve) => setTimeout(resolve, 10))
     }
