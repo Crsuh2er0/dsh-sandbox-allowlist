@@ -1781,6 +1781,8 @@ try {
     assert.equal(cloneOutside.escalate, false, 'the destination of a clone is checked')
     const restoreOutside = escalate({ rules: [{ pattern: 'git restore *', action: 'allow' }], default: 'delegate' }, 'git restore -W --source=HEAD C:/outside/x')
     assert.equal(restoreOutside.escalate, false, 'restore targets are checked too')
+    const driveRelative = escalate({ rules: [{ pattern: 'curl *', action: 'allow' }], default: 'delegate' }, 'curl -o D:evil https://example.com')
+    assert.equal(driveRelative.escalate, false, 'a drive-relative target is unprovable, so it blocks too')
     const multilineDeny = sandbox({ rules: [{ pattern: 'rm *', action: 'deny' }], default: 'delegate' }, 'rm -rf "a\nb"')
     assert.equal(multilineDeny.verdict, 'deny', 'a deny rule still matches when a quoted argument spans lines')
     assert.equal(denyWins.verdict, 'deny', 'deny outranks allow across statements')
