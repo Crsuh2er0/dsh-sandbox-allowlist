@@ -1813,6 +1813,8 @@ try {
     assert.equal(escalate({ rules: [], default: 'delegate' }, 'cat secret.pem > $@').escalate, false, 'a redirect to $@ is unresolved')
     assert.equal(escalate({ rules: [], default: 'delegate' }, 'cp secret.pem out/$@').escalate, false, 'an embedded $@ is a runtime value too')
     assert.equal(escalate({ rules: [], default: 'delegate' }, 'cp secret.pem "out/$@"').escalate, false, 'quoted embedded form as well')
+    assert.equal(escalate({ rules: [], default: 'delegate' }, "cp out.txt $'../../evil'").escalate, false, "bash $'…' is decoded at runtime")
+    assert.equal(escalate({ rules: [], default: 'delegate' }, "cat $'secret.pem'").escalate, false, 'and a noRead target cannot hide behind it')
     const driveRelative = escalate({ rules: [{ pattern: 'curl *', action: 'allow' }], default: 'delegate' }, 'curl -o D:evil https://example.com')
     assert.equal(driveRelative.escalate, false, 'a drive-relative target is unprovable, so it blocks too')
     for (const target of ['..', '\\Windows\\Temp\\evil']) {
