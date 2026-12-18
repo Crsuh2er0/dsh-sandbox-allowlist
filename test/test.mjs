@@ -1303,6 +1303,8 @@ try {
     assert.equal(kind('git config diff.external ./x.sh'), 'opaque', 'an external diff driver runs a program')
     assert.equal(kind('git status -c a=1 -c core.pager=sh'), 'opaque', 'EVERY -c is checked, not just the first')
     assert.equal(kind('git status --config-env core.editor=EDITOR'), 'opaque', '--config-env installs the same program keys')
+    assert.equal(kind('git log -ccore.fsmonitor=true'), 'opaque', 'a GLUED -c config is checked too')
+    assert.equal(kind('git diff -c diff.x.command=sh'), 'opaque', 'per-driver commands are program installs')
     assert.deepEqual(pathTokens('cp "D:\\Shared\\Tools x\\secret" out'), ['D:\\Shared\\Tools x\\secret'], 'a quoted path with spaces stays one token')
     const toolsScope = makeScopePredicate(['D:/Shared/Tools'], 'D:/Shared/Tools')
     const spacedWrite = classifyStatement(describeStatement('cp "D:\\Shared\\Tools x\\secret" out'), { inScope: toolsScope })
@@ -1465,6 +1467,9 @@ try {
     })
     assert.equal(spacedRedirect.redirects[0].target, 'D:/Shared/Tools x/out.txt', 'a quoted redirect target keeps its spaces')
     assert.equal(spacedRedirect.redirects[0].inScope, false, 'and is scope-checked as a whole')
+    const clobber = analyzeCommand('echo hi >| D:/Elsewhere/x.txt', 'bash', { inScope: (token) => !token.startsWith('D:/Elsewhere') })
+    assert.equal(clobber.redirects[0].target, 'D:/Elsewhere/x.txt', 'the >| clobber target is parsed')
+    assert.equal(clobber.redirects[0].inScope, false, 'and scope-checked like any redirect')
 
     const single = analyzeCommand("echo 'no $(substitution) here'", 'bash', { inScope: () => true })
     assert.equal(single.substitutions.length, 0, 'single quotes suppress substitution')
