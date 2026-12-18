@@ -1458,6 +1458,13 @@ try {
       inScope: (token) => !token.startsWith('D:/Elsewhere'),
     })
     assert.equal(outOfScope.redirects[0].inScope, false, 'redirect targets are resolved against the scope')
+    // A quoted target with spaces must be judged WHOLE, not truncated to an
+    // in-scope prefix.
+    const spacedRedirect = analyzeCommand('git status > "D:/Shared/Tools x/out.txt"', 'bash', {
+      inScope: (token) => !token.includes(' x'),
+    })
+    assert.equal(spacedRedirect.redirects[0].target, 'D:/Shared/Tools x/out.txt', 'a quoted redirect target keeps its spaces')
+    assert.equal(spacedRedirect.redirects[0].inScope, false, 'and is scope-checked as a whole')
 
     const single = analyzeCommand("echo 'no $(substitution) here'", 'bash', { inScope: () => true })
     assert.equal(single.substitutions.length, 0, 'single quotes suppress substitution')

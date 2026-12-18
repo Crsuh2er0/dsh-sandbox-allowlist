@@ -1,5 +1,7 @@
 # Permission configuration test plan (dsh-sandbox-allowlist)
 
+> Language: English ｜ [简体中文](test-plan-permissions.md)
+>
 > English translation based on a community contribution, with local updates to
 > the dsh 0.2.0-rc.2 semantics.
 
@@ -14,8 +16,8 @@
 > single-layer `allow` semantics = permit **and carry escalation authorization**; the
 > rule selector is `pattern` (required) + optional `tool` (`bash` / `pwsh`, omitted =
 > applies to both shells); every case in this plan omits `tool`).
-> Before testing, read the "Command allow-list" and "Read restrictions" sections of
-> `README.md` for the implemented semantics.
+> Before testing, read the [permission rules guide](../guides/permission-rules.en.md)
+> (the complete reference for the rule kinds and per-session directories).
 >
 > **How to refer to it in a session**: give the executing agent an instruction such as —
 > "Read `<repo>/docs/testing/test-plan-permissions.en.md` and run the permission-configuration test

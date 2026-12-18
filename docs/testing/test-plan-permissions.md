@@ -1,5 +1,7 @@
 # 权限配置测试方案（dsh-sandbox-allowlist）
 
+> 语言切换：[English](test-plan-permissions.en.md) ｜ 简体中文
+
 > **用途**：本方案供会话中的执行 agent 对插件的权限配置（授权目录 `allowedDirs` / 会话级授权目录 /
 > 命令规则 `commands` / 禁读规则 `noRead`）做端到端测试验证。命令规则部分覆盖各种
 > 复合、混合命令形态（`;` `&&` `&` `||` `|` 链、`$()`/反引号替换、heredoc、重定向、
@@ -8,7 +10,8 @@
 > **适用版本**：v0.2.2-beta.2 及以上，已适配 dsh 0.2.0-rc.2（单层 `allow` = 放行
 > **并含沙箱升级授权**的语义；规则选择器为 `pattern`（必填）+ 可选 `tool`
 > （`bash` / `pwsh`，省略 = 两个 shell 都生效），本方案用例均省略 `tool`）。
-> 测试实现语义请先读 `README.md` 的「命令放行」与「禁读规则」章节。
+> 测试实现语义请先读 [权限规则指南](../guides/permission-rules.md)（三类规则 +
+> 会话级授权目录的完整参考）。
 >
 > **如何在会话中引用**：给执行 agent 下达类似指令即可——
 > 「阅读 `<repo>/docs/testing/test-plan-permissions.md`，按方案执行权限配置测试验证，

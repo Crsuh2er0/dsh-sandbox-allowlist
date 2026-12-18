@@ -73,6 +73,9 @@ turns an INVALID pattern into a throw). Patterns that are REJECTED (to prevent w
  `/opt/tools/**`), and UNC share paths (`\\server\share`: only local
  directories are supported). The client-side validation is a superset of the
  server's (it accepts cross-platform spellings; the server is authoritative).
+ On Windows the global `allowedDirs` still needs drive-letter paths: a POSIX
+ spelling (`/opt/tools`) is only warned about and skipped there, never effective
+ (session-level authorized directories are refused at save time instead).
  One pattern expands to at most 1024 directories; beyond that it is truncated
  with a warning (`strict: true` turns that into a throw).
 

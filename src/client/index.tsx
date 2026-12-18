@@ -1690,7 +1690,10 @@ export function makeStatePanel(t: Translate) {
         await job()
       } finally {
         const wait = Math.max(0, BUSY_MIN_MS - (Date.now() - startedAt))
-        if (wait > 0) busyTimerRef.current = setTimeout(() => setBusy(false), wait)
+        if (wait > 0) {
+          if (busyTimerRef.current !== null) clearTimeout(busyTimerRef.current)
+          busyTimerRef.current = setTimeout(() => setBusy(false), wait)
+        }
         else setBusy(false)
       }
     }
