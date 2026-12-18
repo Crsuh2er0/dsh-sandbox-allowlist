@@ -104,6 +104,11 @@ const flushRegistration = () => new Promise((resolve) => setTimeout(resolve, 20)
 // the self-built envelope path is the dsh-jenkins-proven contract and keeps
 // the inject face minimal.
 assert.deepEqual(captured.inject, ['slots', 'configForms', 'locale'], 'inject list intact')
+// The panel's directory validation must agree with the server's pattern guard:
+// a UNC share validates but never expands, so it must be refused here too.
+assert.equal(typeof captured.validateDirPattern, 'function', 'the validator is exposed for testing')
+assert.equal(captured.validateDirPattern('\\\\server\\share').key, 'validate.uncPath', 'a UNC share is refused')
+assert.equal(captured.validateDirPattern('//server/share').key, 'validate.uncPath', 'the forward-slash form too')
 assert.equal(typeof captured.apply, 'function', 'apply exported')
 
 // Call apply() with a stubbed cordis ctx (slots + configForms) like the real

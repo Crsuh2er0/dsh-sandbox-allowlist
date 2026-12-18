@@ -660,6 +660,7 @@ try {
   assert.equal(dirPatternIssue('  '), 'empty', 'a blank pattern is refused')
   assert.equal(dirPatternIssue(42), 'notString', 'a non-string is refused')
   assert.equal(dirPatternIssue('\\\\server\\share\\logs'), 'uncPath', 'a UNC share path is refused')
+  assert.throws(() => expandTrustedRoots('\\\\server\\share'), /UNC/, 'the expansion guard refuses UNC too')
   // The match cap is reported instead of silently shrinking the grant set.
   {
     const wide = mkdtempSync(join(tmpdir(), 'dsh-wide-'))
