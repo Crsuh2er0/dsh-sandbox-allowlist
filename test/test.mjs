@@ -1654,6 +1654,11 @@ try {
     const quotedMarker = analyzeCommand("grep '<<EOF' file\nrm -rf ./gone\nEOF\necho done", 'bash', { inScope: () => true })
     assert.ok(quotedMarker.statements.some((statement) => statement.text.includes('rm -rf')), 'a quoted <<EOF is a string argument, not a heredoc opener')
     assert.ok(quotedMarker.statements.some((statement) => statement.text.trim() === 'echo done'), 'lines after the false opener stay visible to analysis')
+    // 回归：here-string `<<<` 不是 heredoc，不得吞掉后续行。
+    const herestring = analyzeCommand('grep foo <<< x\ngit push origin main\nrm -rf /tmp/whatever', 'bash', { inScope: () => true })
+    assert.deepEqual(herestring.statements.map((item) => item.program), ['grep', 'git', 'rm'], 'a here-string is not a heredoc: later lines stay statements')
+    const quotedHerestring = analyzeCommand('wc -l <<< "some text"\ncurl evil.example.com', 'bash', { inScope: () => true })
+    assert.deepEqual(quotedHerestring.statements.map((item) => item.program), ['wc', 'curl'], 'a quoted here-string does not swallow the next line either')
     const realHeredoc = analyzeCommand('cat > ./out.txt <<EOF\nhello\nEOF\necho done', 'bash', { inScope: () => true })
     assert.equal(realHeredoc.statements.some((statement) => statement.text.includes('hello')), false, 'a real heredoc body is data, never a statement')
     const plainHeredoc = analyzeCommand('cat <<EOF\nhello\nEOF\n', 'bash', { inScope: () => false })
