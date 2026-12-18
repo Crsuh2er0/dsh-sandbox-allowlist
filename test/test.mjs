@@ -15,7 +15,7 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, realpathSync, statSync, symlinkSync, writeFileSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { homedir, tmpdir } from 'node:os'
 import { join, parse } from 'node:path'
 
 import {
@@ -792,13 +792,12 @@ try {
     'separator direction is unified on Windows only',
   )
   assert.equal(resolveNoRead(vaultRules, 'D:\\Vault\\secret.txt')?.action, 'deny', 'the canonical spelling still matches')
-  // 回归：中段的 `**/` 也要匹配零段（Vault 直属文件），文档示例正是 D:\Vault\**\*.key
   // A trailing separator on the subtree form must not silently disable it.
   const trailingSep = compileNoReadRules([{ pattern: 'D:\\Mid\\**\\', action: 'deny' }])
   assert.equal(resolveNoRead(trailingSep, 'D:\\Mid\\a.key')?.action, 'deny', 'a trailing separator still means the subtree')
   const extended = compileNoReadRules([{ pattern: '\\\\?\\D:\\Mid', action: 'deny' }])
   assert.equal(resolveNoRead(extended, 'D:\\Mid\\a.txt')?.action, 'deny', 'an extended-length spelling names the same directory')
-  assert.equal(resolveNoRead(trailingSep, 'D:\\Mid\\a.key')?.action, 'deny', 'a trailing separator still means the subtree')
+  // 回归：中段的 `**/` 也要匹配零段（Vault 直属文件），文档示例正是 D:\Vault\**\*.key
   const midStarStar = compileNoReadRules([{ pattern: 'D:\\Mid\\**\\*.key', action: 'deny' }])
   assert.equal(resolveNoRead(midStarStar, 'D:\\Mid\\a.key')?.action, 'deny', '**/ matches zero segments (direct child)')
   assert.equal(resolveNoRead(midStarStar, 'D:\\Mid\\deep\\a.key')?.action, 'deny', '**/ still matches deeper levels')
@@ -1376,6 +1375,11 @@ try {
     assert.deepEqual(cfgOutside.outside, ['D:/Elsewhere/cfg'], 'git config --file reports its out-of-workspace target')
     assert.equal(kind('date -s 2020-01-01'), 'opaque', 'setting the clock is not a read')
     assert.equal(kind('Where-Object { acme-unknown --delete-all }'), 'opaque', 'an unknown command in a block is opaque')
+    // Quoting a flag does not change it: the guards decode tokens first.
+    assert.equal(kind('find . "-exec" evil.sh'), 'opaque', 'a quoted flag is the same flag')
+    assert.equal(kind('git branch "--delete" v1'), 'destructive', 'a quoted long flag is the same flag')
+    assert.deepEqual(classifyStatement(describeStatement('git config "--global" user.name x')).outside, [join(homedir(), '.gitconfig')], 'a quoted --global still reports the profile target')
+    assert.deepEqual(pathTokens('"-o=D:/Elsewhere/x"'), ['D:/Elsewhere/x'], 'a quoted flag value is still a path')
     assert.deepEqual(pathTokens('-o../../outside/x'), ['../../outside/x'], 'a glued relative value is still a path')
     // rg --pre runs a program per file; jq -o writes its output.
     assert.equal(kind('rg --pre=evil .'), 'opaque', 'rg --pre executes a program')
