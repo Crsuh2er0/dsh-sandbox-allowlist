@@ -3,7 +3,7 @@
  *
  * This is the consolidated, asserted form of the two discussion probes
  * (`probe-fallback-reasons.mjs`, `probe-capability-classes.mjs`) plus the
- * 20-case corpus of docs/temp/设计评估-复合命令自动放行.md §2.2. Every row
+ * 20-case corpus of the compound-command review §2.2. Every row
  * carries the verdict BOTH phases must return, so a future change to the
  * tokenizer, the capability tables or the escalation policy that widens or
  * narrows a decision fails here loudly.

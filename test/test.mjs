@@ -1353,6 +1353,11 @@ try {
         `suggestion policy drifted from container inheritance for ${segmentClass}`)
     }
     assert.deepEqual(pathTokens('cp "D:\\Shared\\Tools x\\secret" out'), ['D:\\Shared\\Tools x\\secret'], 'a quoted path with spaces stays one token')
+    // An escaped quote does not close the span: the second argument must not
+    // be swallowed into the first (in-scope) token.
+    const escapedScope = makeScopePredicate(['D:/repo'], 'D:/repo')
+    const escapedWrite = classifyStatement(describeStatement('cp "D:\\repo\\"x" D:\\Outside\\file'), { inScope: escapedScope })
+    assert.deepEqual(escapedWrite.outside, ['D:\\Outside\\file'], 'a \\" inside a quoted span stays part of the token')
     const toolsScope = makeScopePredicate(['D:/Shared/Tools'], 'D:/Shared/Tools')
     const spacedWrite = classifyStatement(describeStatement('cp "D:\\Shared\\Tools x\\secret" out'), { inScope: toolsScope })
     assert.deepEqual(spacedWrite.outside, ['D:\\Shared\\Tools x\\secret'], 'a quoted path with spaces is judged as a whole')
@@ -1382,6 +1387,8 @@ try {
     assert.equal(kind('git rebase -x rm -rf / main'), 'opaque', 'rebase --exec runs arbitrary commands')
     assert.equal(kind('git rebase -xrm main'), 'opaque', 'a GLUED -x value is still an exec command')
     assert.equal(kind('git rebase -xnode evil.js main'), 'opaque', 'and so is a glued interpreter')
+    assert.equal(kind('git rebase --continue'), 'opaque', 'continue reopens the editor for the message')
+    assert.equal(kind('git rebase --continue --no-edit'), 'local-write', '--no-edit avoids it')
     assert.equal(kind('git --exec-path=./evil status'), 'opaque', '--exec-path redirects where git finds its subcommands')
     assert.equal(kind('git status --exec-path=./evil'), 'opaque', 'the flag is judged wherever it appears')
     assert.equal(kind('git --exec-path'), 'unknown', 'a bare --exec-path is not a subcommand (conservative, never allowed)')
