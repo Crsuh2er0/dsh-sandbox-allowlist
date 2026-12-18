@@ -1339,6 +1339,12 @@ try {
     assert.equal(kind('git -c submodule.foo.update=evil.sh submodule update'), 'opaque', 'and the -c spelling is the same key')
     assert.equal(kind('git config merge.foo.driver evil.sh'), 'opaque', 'a merge driver runs on conflicts')
     assert.equal(kind('git -c merge.foo.driver=evil.sh merge topic'), 'opaque', 'and the -c spelling is the same key')
+    assert.equal(kind('git status --config core.pager=sh'), 'opaque', '--config is the long spelling of -c')
+    assert.equal(kind('git status --config=core.fsmonitor=true'), 'opaque', 'the glued --config= form counts too')
+    assert.equal(kind('git config sequence.editor evil.sh'), 'opaque', 'sequence.editor is core.sequenceeditor')
+    assert.equal(kind('git -c sequence.editor=evil.sh rebase -i main'), 'opaque', 'and the -c spelling is the same key')
+    assert.equal(kind('git config core.execPath evil'), 'opaque', 'git config keys are case-insensitive, so execPath is exec-path')
+    assert.equal(kind('git -c core.execPath=evil status'), 'opaque', 'the camel-case spelling injects the same key')
     assert.equal(kind('git config --global includeif.gitdir:/x.path y'), 'opaque', 'conditional includes pull config in too')
     // The two guardrail sets must not drift: every class a container rule may
     // inherit is suggestible, and every class it may not inherit is excluded.
