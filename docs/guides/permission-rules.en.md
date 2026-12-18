@@ -421,7 +421,8 @@ Pattern essentials (case-insensitive on Windows):
 - (2) two consecutive `*` cross directories, a single `*` does not;
 - (3) a literal absolute directory = the directory itself plus its whole subtree are
   read-denied, **including directory listings (`listDir`)**; if that path is actually a file,
-  it is equivalent to denying that one file;
+  it is equivalent to denying that one file; a junction/symlink directory is resolved to
+  its **real path**, so the target is denied as well (both spellings are blocked);
 - guard rails: rules anchored at a drive/root (`D:\`, `/`) and pure wildcards
   (`*`/`**`/`?`) are **rejected with a warning**, so there is never the silent trap of
   "configured means everything is blocked / configured but useless".

@@ -695,8 +695,13 @@ try {
   for (const pattern of [join(parse(process.cwd()).root, 'a?', 'b'), join(parse(process.cwd()).root, 'too*', 'x')]) {
     assert.throws(() => expandTrustedRoots(pattern), /filesystem root/, `${pattern} is root-anchored`)
   }
-  const broadPattern = process.platform === 'win32' ? 'D:\\**\\cache' : '/srv/**'
-  assert.throws(() => expandTrustedRoots(broadPattern), /anchored too broadly/)
+  if (process.platform === 'win32') {
+    // A drive-root anchor gets the filesystem-root refusal (the same reason
+    // dirPatternIssue reports as `rootPath`).
+    assert.throws(() => expandTrustedRoots('D:\\**\\cache'), /filesystem root/)
+  } else {
+    assert.throws(() => expandTrustedRoots('/srv/**'), /anchored too broadly/)
+  }
   // The shared shape guard (server + panel): invalid entries are refused
   // instead of being stored and silently skipped later.
   assert.equal(dirPatternIssue(join(base, 'dir')), null, 'an absolute directory passes')
