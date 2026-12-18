@@ -219,8 +219,9 @@ why a PowerShell pipeline does not require enumerating every cmdlet.
    `;` `&&` `&` `|` `||` and newlines (quote/escape aware); subcommands inside
    `$( … )` and backticks are expanded recursively and judged together; redirection
    targets are **resolved to paths** and compared against the workspace ∪ authorized
-   directories; heredoc bodies are treated as data; `FOO=bar cmd` has its prefix
-   stripped before judging. Structures that cannot be parsed (process substitution,
+   directories; heredoc bodies with a **quoted delimiter** are treated as data
+   (an unquoted body's `$( … )` is still expanded and judged); `FOO=bar cmd` has
+   its prefix stripped before judging. Structures that cannot be parsed (process substitution,
    `$((`, unbalanced quotes, excessive recursion) **fail closed** to a human.
 2. **Classify (semantics)**: each individual command falls into one of `read` /
    `local-write` / `repo-exec` / `external` / `opaque` / `destructive` / `unknown` —
@@ -242,7 +243,8 @@ why a PowerShell pipeline does not require enumerating every cmdlet.
 - subcommands inside `$( … )` / backticks are **expanded recursively and judged together**
   (so `whoami` inside `echo $(whoami)` matches a deny rule aimed at `whoami`);
   redirections have their **target path resolved** and compared against workspace ∪
-  authorized directories; heredoc bodies are treated as data;
+  authorized directories; heredoc bodies with a **quoted delimiter** are treated as
+  data (an unquoted body's command substitutions are still judged);
 - **anything that cannot be parsed fails closed** (process substitution `<(...)`, `$((`,
   unbalanced quotes, excessive recursion);
 - ⚠️ **A broad pattern grants machine-wide execution**: `git *` → `allow` authorizes **any**

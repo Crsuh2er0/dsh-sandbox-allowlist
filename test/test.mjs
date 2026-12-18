@@ -1377,6 +1377,8 @@ try {
     assert.equal(kind('git worktree remove ../x'), 'destructive', 'removing a worktree deletes it')
     // Script blocks are code: executable constructs must not ride `read`.
     assert.equal(kind('Where-Object { iex $input }'), 'opaque', 'a script block invoking code is opaque')
+    assert.equal(kind("Where-Object { $_.Name -eq '{' ; iex $input }"), 'opaque', 'a quoted brace does not hide the block body')
+    assert.equal(kind("Where-Object { $_.Length -gt '{' ; Remove-Item x }"), 'opaque', 'and a quoted brace before a mutating command is no escape either')
     assert.equal(kind('Where-Object { $_.Length -gt 1000 }'), 'read', 'a plain property filter stays a read')
     assert.equal(kind('Select-Object { .\\x.ps1 }'), 'opaque', 'dot-sourcing inside a block is opaque')
     // Provider writes reach outside the filesystem fence (registry Run keys).
@@ -1754,6 +1756,8 @@ try {
     const context = { roots: ['D:/Repo'], cwd: 'D:/Repo' }
     const sandbox = (source, command, tool = 'bash') => decide({ source, tool, command, phase: 'sandbox', context })
     const denyWins = sandbox({ rules: [{ pattern: 'rm *', action: 'deny' }, { pattern: 'pnpm *', action: 'allow' }], default: 'delegate' }, 'pnpm lint; rm -rf ./x')
+    const multilineDeny = sandbox({ rules: [{ pattern: 'rm *', action: 'deny' }], default: 'delegate' }, 'rm -rf "a\nb"')
+    assert.equal(multilineDeny.verdict, 'deny', 'a deny rule still matches when a quoted argument spans lines')
     assert.equal(denyWins.verdict, 'deny', 'deny outranks allow across statements')
     const askWins = sandbox({ rules: [{ pattern: 'git push*', action: 'ask' }], default: 'delegate' }, 'git status && git push')
     assert.equal(askWins.verdict, 'ask', 'ask outranks the baseline')
