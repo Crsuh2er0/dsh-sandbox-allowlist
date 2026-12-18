@@ -1458,6 +1458,11 @@ try {
     assert.equal(kind('git checkout main --force'), 'destructive', 'the long spelling too')
     assert.equal(kind('git switch topic -f'), 'destructive', 'switch accepts it after the operand as well')
     assert.equal(kind('git checkout -b new main -f'), 'destructive', 'even after -b')
+    assert.equal(kind('git symbolic-ref -d refs/heads/x'), 'destructive', 'the short delete form is destructive too')
+    assert.equal(kind('git update-ref -d refs/heads/x'), 'destructive', 'update-ref -d deletes a ref')
+    assert.equal(kind('git update-ref --stdin'), 'opaque', 'stdin ref commands are unseen')
+    assert.equal(kind('git checkout --pathspec-from-file=-'), 'destructive', 'a pathspec list overwrites the working tree')
+    assert.equal(kind('git submodule deinit -f vendor/lib'), 'destructive', 'deinit -f wipes the submodule tree')
     // git accepts a subcommand in any case: the tail must still be recognized.
     assert.equal(kind('git STASH drop'), 'destructive', 'a capitalized subcommand is still stash drop')
     assert.equal(kind('git SUBMODULE foreach sh'), 'opaque', 'and submodule foreach')
