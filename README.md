@@ -29,7 +29,7 @@ dsh plugin --profile web add /tmp/pkg/dsh-sandbox-allowlist-*.tgz
 ```
 
 要求：dsh ≥ 0.2.0-rc.2（当前唯一验证版本，更早版本未验证），Node ≥ 20.11。安装即
-向 profile 追加补丁层，后续配置改动 **HMR 自动热应用**，无需重启。
+向 profile 追加补丁层，后续配置改动经 **Loader 热重载自动应用**（规则字段 volatile 直通），无需重启。
 
 ## 快速开始
 

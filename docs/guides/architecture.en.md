@@ -65,11 +65,13 @@ directories** to that list, in two layers:
 - **Three hard tracks no rule can override** (a hit falls back to manual approval):
   1. unparseable structure: process substitution, `$((`, unbalanced quotes, excessive
      recursion — fail-closed;
-  2. out-of-bounds paths: a write or redirection target outside the workspace and the
-     authorized directories (including shapes that "look like a read but write", such as
-     `uniq input output` or `git log --output=…`). To write outside the workspace, the
-     right way is to add the directory to the authorized directories — the command is
-     then never refused by the sandbox and never needs an escalation approval;
+  2. out-of-bounds paths: in the escalation phase, a write or redirection target
+     outside the workspace and the authorized directories (including shapes that "look
+     like a read but write", such as `uniq input output` or `git log --output=…`) is not
+     auto-approved; an actual out-of-bounds write inside the sandbox is refused by the
+     file fence. To write outside the workspace, the right way is to add the directory to
+     the authorized directories — the command is then never refused by the sandbox and
+     never needs an escalation approval;
   3. read-restriction linkage: an escalation would also lift the `noRead` limits, so a
      command referencing a read-denied target is never auto-approved — `allow` rules
      do **not** override this track either.
@@ -106,7 +108,9 @@ directories** to that list, in two layers:
   DACL must be writable); directories whose reclaim fails (e.g. ownership changed, DACL
   no longer writable) leave the grant list and enter the pending-revoke record, retried on
   the next reconcile; a deleted root counts as reclaimed, while a subdirectory that vanishes
-  mid-reclaim records one failure and is dropped as missing on the next pass. The reclaim host prefers the
+  mid-reclaim records one failure and is dropped as missing on the next pass. A failed manifest save is
+  remembered in memory and retried by the next reconcile (so no ACE is ever left unaccounted); the
+  manifest is written as a whole file, so concurrent instances are last-writer-wins. The reclaim host prefers the
   built-in Windows PowerShell 5.1 and falls back to PowerShell 7 (pwsh); if both are
   missing the reclaim is deferred with a warning. If the plugin was uninstalled while
   ACEs remain, `node scripts/revoke.mjs` cleans them up in an emergency (normally

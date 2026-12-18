@@ -1314,6 +1314,7 @@ try {
     assert.equal(kind('jq -oout.json .'), 'local-write', 'a glued -o still writes a file')
     assert.equal(kind('yq -if.yml .a'), 'local-write', 'a glued -i still writes in place')
     assert.equal(kind('rg -zi pat .'), 'opaque', 'a glued -z still runs a decompressor')
+    assert.equal(kind('rg --search-zip pat .'), 'opaque', 'the long form of -z runs a decompressor too')
     const cfgOutside = classifyStatement(describeStatement('git config --file D:/Elsewhere/cfg user.name x'), { inScope: (token) => !token.startsWith('D:/Elsewhere') })
     assert.deepEqual(cfgOutside.outside, ['D:/Elsewhere/cfg'], 'git config --file reports its out-of-workspace target')
     assert.equal(kind('date -s 2020-01-01'), 'opaque', 'setting the clock is not a read')

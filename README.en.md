@@ -34,7 +34,7 @@ dsh plugin --profile web add /tmp/pkg/dsh-sandbox-allowlist-*.tgz
 
 Requirements: dsh ≥ 0.2.0-rc.2 (the only verified version; earlier versions are
 untested), Node ≥ 20.11. Installing appends a patch layer to the profile; later
-configuration changes **hot-apply via HMR** — no restart needed.
+configuration changes **hot-apply through the Loader reload** (the rule fields are volatile) — no restart needed.
 
 ## Quick start
 
