@@ -36,13 +36,14 @@
  * that is being reclaimed in the same run.
  */
 
-import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
 // One SID derivation for the whole package (canonicalization included): a
 // hand-copied formula here would drift from the manifest's expected SID.
 import { writeSidForDirectory } from '../lib/acl-scan.mjs'
+import { collectRevokeDirs } from '../lib/acl-revoke.mjs'
 
 const [, , workspaceRoot, ...dirs] = process.argv
 if (workspaceRoot === undefined || dirs.length === 0) {
@@ -90,29 +91,15 @@ foreach ($p in $data.dirs) {
 }
 Write-Output (ConvertTo-Json $results -Compress)`
 
-const allDirs = []
+// Same traversal as the library (junction/reparse aware): a local copy would
+// drift and could strip ACEs from another tree.
+const collected = new Set()
 for (const dir of dirs) {
-  if (!existsSync(dir)) {
-    console.warn(`skipping missing directory: ${dir}`)
-    continue
-  }
-  const walk = (current) => {
-    allDirs.push(current)
-    let entries
-    try {
-      entries = readdirSync(current, { withFileTypes: true })
-    } catch {
-      return
-    }
-    for (const entry of entries) {
-      if (!entry.isDirectory() || entry.isSymbolicLink()) continue
-      walk(join(current, entry.name))
-    }
-  }
-  walk(resolve(dir))
+  const result = collectRevokeDirs([resolve(dir)])
+  for (const missing of result.missing) console.warn(`skipping missing directory: ${missing}`)
+  for (const found of result.dirs) collected.add(found)
 }
-const depth = (path) => path.split(/[\\/]+/).length
-allDirs.sort((a, b) => depth(a) - depth(b) || a.localeCompare(b))
+const allDirs = [...collected]
 if (allDirs.length === 0) {
   console.error('no existing directories to process')
   process.exit(1)
