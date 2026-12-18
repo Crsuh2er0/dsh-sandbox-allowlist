@@ -274,7 +274,9 @@ assert.equal(argvDecision('git status && git push origin main').verdict, 'ask', 
 assert.equal(argvDecision('gitdb status').verdict, 'delegate', 'patterns anchor at the start, so gitdb never matches git')
 
 // ── pure: explanation rendering ────────────────────────────────────────────
-const refused = decide({ source: source([]), tool: 'bash', command: 'node scripts/verify.mjs --fix', phase: 'escalation', context: ctx })
+// A read statement naming an out-of-scope path: escalatable=false, class read
+// (opaque/destructive/external shapes are excluded from suggestions on purpose).
+const refused = decide({ source: source([]), tool: 'bash', command: 'uniq ./a.txt /etc/escape-probe.txt', phase: 'escalation', context: ctx })
 assert.match(explainForPrompt(refused), /未自动放行沙箱升级/, 'the prompt explanation names the outcome')
 assert.match(explainForPrompt(refused), /action: "allow"/, 'and suggests the allow rule that would avoid it')
 assert.match(explainForPrompt(refused), /沙箱外/, 'the suggestion says what allow now means (runs outside the sandbox)')
@@ -385,13 +387,16 @@ await dispatchPre('bash', 'call-6b', repeat)
 assert.equal(await dispatchApproval(escalation('call-6b', 'bash')), 'unavailable', 'the very same command prompts again — no session memory')
 
 // repeating hand approvals produce a rule proposal (never applied automatically)
-await dispatchPre('bash', 'call-7a', 'cargo fmt')
+// A repo-exec command is used on purpose: auto-escalatable classes never reach
+// the hand-approval path, and opaque/guardrail classes are excluded from
+// proposals, so neither could exercise it.
+await dispatchPre('bash', 'call-7a', 'eslint .')
 assert.equal(await dispatchApproval(escalation('call-7a', 'bash'), 'allowed-once'), 'allowed-once', 'first hand approval')
-await dispatchPre('bash', 'call-7b', 'cargo fmt')
+await dispatchPre('bash', 'call-7b', 'eslint .')
 assert.equal(await dispatchApproval(escalation('call-7b', 'bash'), 'allowed-once'), 'allowed-once', 'second hand approval')
 const proposals = appCtx.sandboxPolicy?._proposals?.proposals() ?? []
 assert.ok(
-  proposals.some((proposal) => proposal.program === 'cargo' && proposal.action === 'allow'),
+  proposals.some((proposal) => proposal.program === 'eslint' && proposal.action === 'allow'),
   'a repeated hand approval yields an allow proposal',
 )
 

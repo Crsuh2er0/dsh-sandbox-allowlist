@@ -38,8 +38,14 @@ import {
 import {
   describeStatement,
 } from '../lib/command-rules.mjs'
-import { decide, makeScopePredicate, suggestRule } from '../lib/command-decision.mjs'
-import { classifyStatement, capabilityTables, pathTokens } from '../lib/command-classes.mjs'
+import {
+  CONTAINER_INHERITABLE_CLASSES,
+  decide,
+  makeScopePredicate,
+  suggestRule,
+  suggestionExcluded,
+} from '../lib/command-decision.mjs'
+import { SEGMENT_CLASSES, classifyStatement, capabilityTables, pathTokens } from '../lib/command-classes.mjs'
 import { analyzeCommand } from '../lib/command-analyze.mjs'
 import { splitCommandSegments } from '../lib/command-structure.mjs'
 import { makeScriptExpander, scriptNameOf } from '../lib/command-expand.mjs'
@@ -1322,6 +1328,14 @@ try {
     assert.equal(kind('git status -c blame.mine.markup=evil'), 'opaque', 'and the blame driver')
     assert.equal(kind('git log -c pager.log=./evil.sh'), 'opaque', 'a per-subcommand pager is a program too')
     assert.equal(kind('git diff --config-env pager.diff=EVIL'), 'opaque', 'and --config-env covers it')
+    assert.equal(kind('git config include.path /tmp/x'), 'opaque', 'an include can install any program key indirectly')
+    assert.equal(kind('git config --global includeif.gitdir:/x.path y'), 'opaque', 'conditional includes pull config in too')
+    // The two guardrail sets must not drift: every class a container rule may
+    // inherit is suggestible, and every class it may not inherit is excluded.
+    for (const segmentClass of SEGMENT_CLASSES) {
+      assert.equal(suggestionExcluded(segmentClass), !CONTAINER_INHERITABLE_CLASSES.has(segmentClass),
+        `suggestion policy drifted from container inheritance for ${segmentClass}`)
+    }
     assert.deepEqual(pathTokens('cp "D:\\Shared\\Tools x\\secret" out'), ['D:\\Shared\\Tools x\\secret'], 'a quoted path with spaces stays one token')
     const toolsScope = makeScopePredicate(['D:/Shared/Tools'], 'D:/Shared/Tools')
     const spacedWrite = classifyStatement(describeStatement('cp "D:\\Shared\\Tools x\\secret" out'), { inScope: toolsScope })
@@ -1377,6 +1391,11 @@ try {
     assert.equal(kind('date -s 2020-01-01'), 'opaque', 'setting the clock is not a read')
     assert.equal(kind('Where-Object { acme-unknown --delete-all }'), 'opaque', 'an unknown command in a block is opaque')
     assert.equal(kind('Where-Object { Remove-Item x; if ($y) { Get-Process } }'), 'opaque', 'nested block content is judged as part of its parent block')
+    assert.deepEqual(
+      splitCommandSegments('Where-Object { $_.Name -eq "}" ; Get-Process }', 'pwsh'),
+      ['Where-Object { $_.Name -eq "}" ; Get-Process }'],
+      'a brace inside a quoted string does not make the block look unbalanced',
+    )
     const blockSegments = splitCommandSegments('Get-ChildItem src | Where-Object { Remove-Item src\\junk.txt; Sort-Object Name }', 'pwsh')
     assert.equal(blockSegments.length, 2, 'a script block stays one segment')
     // An UNCLOSED brace must not swallow the rest of the command.
