@@ -1452,6 +1452,8 @@ try {
     assert.equal(kind('git commit-tree abc -m msg'), 'local-write', 'with a message it is a plain write')
     assert.equal(kind('git grep -f patterns.txt'), 'read', 'grep -f names a pattern file, it does not force')
     assert.equal(kind('git checkout -f main'), 'destructive', 'checkout -f still discards changes')
+    assert.equal(kind('git switch -f topic'), 'destructive', 'switch -f discards changes like checkout -f')
+    assert.equal(kind('git switch -c topic'), 'local-write', 'switch -c only creates a branch')
     // git accepts a subcommand in any case: the tail must still be recognized.
     assert.equal(kind('git STASH drop'), 'destructive', 'a capitalized subcommand is still stash drop')
     assert.equal(kind('git SUBMODULE foreach sh'), 'opaque', 'and submodule foreach')
@@ -1803,6 +1805,8 @@ try {
     assert.equal(cloneOutside.escalate, false, 'the destination of a clone is checked')
     const restoreOutside = escalate({ rules: [{ pattern: 'git restore *', action: 'allow' }], default: 'delegate' }, 'git restore -W --source=HEAD C:/outside/x')
     assert.equal(restoreOutside.escalate, false, 'restore targets are checked too')
+    assert.equal(escalate({ rules: [], default: 'delegate' }, 'cp secret.pem $@').escalate, false, '$@ is a runtime value, not an in-scope path')
+    assert.equal(escalate({ rules: [], default: 'delegate' }, 'cat secret.pem > $@').escalate, false, 'a redirect to $@ is unresolved')
     const driveRelative = escalate({ rules: [{ pattern: 'curl *', action: 'allow' }], default: 'delegate' }, 'curl -o D:evil https://example.com')
     assert.equal(driveRelative.escalate, false, 'a drive-relative target is unprovable, so it blocks too')
     for (const target of ['..', '\\Windows\\Temp\\evil']) {
