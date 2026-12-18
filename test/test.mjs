@@ -1474,6 +1474,8 @@ try {
     assert.equal(kind('git RESET --merge'), 'destructive', 'the reset flag guard folds the subcommand too')
     assert.equal(kind('git clean --force'), 'destructive', 'clean --force is the long spelling')
     assert.equal(kind('git mv --force a b'), 'destructive', 'mv --force overwrites the target')
+    assert.equal(kind('git mv a b -f'), 'destructive', 'and it is recognized after the operands too')
+    assert.equal(kind('git commit -m "mv -f x"'), 'local-write', 'a message VALUE is not a flag')
     assert.equal(kind('git checkout --force main'), 'destructive', 'checkout --force discards changes')
     assert.deepEqual(splitCommandSegments('cat <&3', 'bash'), ['cat <&3'], 'input-side fd duplication is not a separator')
     assert.equal(kind('git branch -a'), 'read', 'branch -a lists all branches')
