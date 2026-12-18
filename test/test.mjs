@@ -1341,6 +1341,8 @@ try {
     assert.equal(kind('git -c merge.foo.driver=evil.sh merge topic'), 'opaque', 'and the -c spelling is the same key')
     assert.equal(kind('git status --config core.pager=sh'), 'opaque', '--config is the long spelling of -c')
     assert.equal(kind('git status --config=core.fsmonitor=true'), 'opaque', 'the glued --config= form counts too')
+    assert.equal(kind('git --config=./x status'), 'opaque', 'a --config FILE is an uninspectable config source')
+    assert.equal(kind('git --config /tmp/x log'), 'opaque', 'the spaced form too')
     assert.equal(kind('git config sequence.editor evil.sh'), 'opaque', 'sequence.editor is core.sequenceeditor')
     assert.equal(kind('git -c sequence.editor=evil.sh rebase -i main'), 'opaque', 'and the -c spelling is the same key')
     assert.equal(kind('git config core.execPath evil'), 'opaque', 'git config keys are case-insensitive, so execPath is exec-path')
