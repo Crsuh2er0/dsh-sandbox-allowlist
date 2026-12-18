@@ -108,7 +108,8 @@ directories** to that list, in two layers:
   DACL must be writable); directories whose reclaim fails (e.g. ownership changed, DACL
   no longer writable) leave the grant list and enter the pending-revoke record, retried on
   the next reconcile; a deleted root counts as reclaimed, while a subdirectory that vanishes
-  mid-reclaim records one failure and is dropped as missing on the next pass. A failed manifest save is
+  mid-reclaim records one failure and is dropped as missing on the next pass. A directory re-added to
+  the config after a partially failed reclaim is materialized again before it shows as granted. A failed manifest save is
   remembered in memory and retried by the next reconcile (so no ACE is ever left unaccounted); the
   manifest is written as a whole file, so concurrent instances are last-writer-wins. The reclaim host prefers the
   built-in Windows PowerShell 5.1 and falls back to PowerShell 7 (pwsh); if both are
