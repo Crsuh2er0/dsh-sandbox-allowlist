@@ -1454,6 +1454,10 @@ try {
     assert.equal(kind('git checkout -f main'), 'destructive', 'checkout -f still discards changes')
     assert.equal(kind('git switch -f topic'), 'destructive', 'switch -f discards changes like checkout -f')
     assert.equal(kind('git switch -c topic'), 'local-write', 'switch -c only creates a branch')
+    assert.equal(kind('git checkout main -f'), 'destructive', 'force after the operand still discards changes')
+    assert.equal(kind('git checkout main --force'), 'destructive', 'the long spelling too')
+    assert.equal(kind('git switch topic -f'), 'destructive', 'switch accepts it after the operand as well')
+    assert.equal(kind('git checkout -b new main -f'), 'destructive', 'even after -b')
     // git accepts a subcommand in any case: the tail must still be recognized.
     assert.equal(kind('git STASH drop'), 'destructive', 'a capitalized subcommand is still stash drop')
     assert.equal(kind('git SUBMODULE foreach sh'), 'opaque', 'and submodule foreach')
@@ -1807,6 +1811,8 @@ try {
     assert.equal(restoreOutside.escalate, false, 'restore targets are checked too')
     assert.equal(escalate({ rules: [], default: 'delegate' }, 'cp secret.pem $@').escalate, false, '$@ is a runtime value, not an in-scope path')
     assert.equal(escalate({ rules: [], default: 'delegate' }, 'cat secret.pem > $@').escalate, false, 'a redirect to $@ is unresolved')
+    assert.equal(escalate({ rules: [], default: 'delegate' }, 'cp secret.pem out/$@').escalate, false, 'an embedded $@ is a runtime value too')
+    assert.equal(escalate({ rules: [], default: 'delegate' }, 'cp secret.pem "out/$@"').escalate, false, 'quoted embedded form as well')
     const driveRelative = escalate({ rules: [{ pattern: 'curl *', action: 'allow' }], default: 'delegate' }, 'curl -o D:evil https://example.com')
     assert.equal(driveRelative.escalate, false, 'a drive-relative target is unprovable, so it blocks too')
     for (const target of ['..', '\\Windows\\Temp\\evil']) {
