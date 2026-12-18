@@ -74,7 +74,9 @@ foreach ($p in $data.dirs) {
   try {
     $acl = Get-Acl -LiteralPath $p
     $sddl = $acl.GetSecurityDescriptorSddlForm('Access')
-    $pattern = '\(A[^()]*?;;;' + [regex]::Escape([string]$data.sid) + '\)'
+    # 6-field ACE shape, in sync with lib/acl-revoke.mjs / lib/acl-scan.mjs:
+    # a narrower pattern would report success without removing anything.
+    $pattern = '\(A;[A-Za-z]*;[^;()]*;[^;()]*;[^;()]*;' + [regex]::Escape([string]$data.sid) + '\)'
     $n = ([regex]::Matches($sddl, $pattern)).Count
     if ($n -gt 0) {
       $newSddl = [regex]::Replace($sddl, $pattern, '')
@@ -145,13 +147,37 @@ try {
   } else {
     const args = ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', scriptFile, '-dirsJson', dirsFile]
     if (host.pin51) args.push('-Pin51')
-    const result = spawnSync(host.exe, args, { encoding: 'utf8', stdio: 'inherit' })
+    const result = spawnSync(host.exe, args, { encoding: 'utf8', windowsHide: true })
     if (result.status !== 0) {
       console.error(`reclaim failed (${host.exe} exit ${result.status})`)
+      if (result.stderr) console.error(result.stderr.trim().slice(0, 500))
       failed = true
+    } else {
+      // A per-directory failure keeps exit 0: the script must read the
+      // results, otherwise a DACL it could not rewrite looks reclaimed.
+      let items = null
+      try {
+        const parsed = JSON.parse(String(result.stdout ?? '').trim())
+        items = Array.isArray(parsed) ? parsed : [parsed]
+      } catch {
+        items = null
+      }
+      if (items === null) {
+        console.error('unparsable reclaim output')
+        failed = true
+      } else {
+        for (const item of items) {
+          if (item.stripped < 0) {
+            console.error(`reclaim failed for ${item.path}: ${item.error ?? 'unknown'}`)
+            failed = true
+          } else {
+            console.log(`${item.path}: stripped ${item.stripped}`)
+          }
+        }
+      }
     }
   }
 } finally {
-  rmSync(workdir, { recursive: true, force: true })
+  try { rmSync(workdir, { recursive: true, force: true }) } catch { /* best effort */ }
 }
 process.exit(failed ? 1 : 0)

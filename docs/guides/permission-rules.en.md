@@ -44,13 +44,14 @@ and the write/edit tools may write them **without approval**.
 
 ### Syntax
 ```yaml
-sandbox-allowlist:
-  allowedDirs:
-    - 'D:\Shared\Tools'   # literal directory: the whole subtree is writable
-    - 'D:\Shared\**'      # explicit subtree (including future subdirectories)
-    - 'D:\Data\logs\*'    # existing first-level subdirectories
-    - 'D:\Archive\202?'      # ? matches a single non-separator character
-    - '/opt/tools/**'     # POSIX is supported too
+- id: sandbox-allowlist-policy
+  config:
+    allowedDirs:
+      - 'D:\Shared\Tools'   # literal directory: the whole subtree is writable
+      - 'D:\Shared\**'      # explicit subtree (including future subdirectories)
+      - 'D:\Data\logs\*'    # existing first-level subdirectories
+      - 'D:\Archive\202?'      # ? matches a single non-separator character
+      - '/opt/tools/**'     # POSIX hosts; on Windows use a drive letter (D:\opt\tools)
 ```
 
 ### Notes
@@ -186,19 +187,20 @@ why a PowerShell pipeline does not require enumerating every cmdlet.
 
 ### Syntax
 ```yaml
-sandbox-allowlist:
-  commands:
-    default: delegate        # when no rule matches: delegate=keep current behaviour (default) | allow | ask | deny
-    escalation: capability   # auto-approve sandbox escalations (experimental): capability (default) | never
-    baseline: true           # built-in capability baseline (on by default)
-    rules:                   # evaluated in declaration order; the last match wins
-      - tool: bash           # optional: bash / pwsh; omitted = both apply
-        pattern: 'git status*'
-        action: allow        # narrow: allow only shapes like git status / git status -s…
-      - pattern: 'git push*'
-        action: ask          # a finer rule under the same prefix, written later, overrides
-      - pattern: 'rm -rf *'
-        action: deny         # blocks under both shells
+- id: sandbox-allowlist-policy
+  config:
+    commands:
+      default: delegate        # when no rule matches: delegate=keep current behaviour (default) | allow | ask | deny
+      escalation: capability   # auto-approve sandbox escalations (experimental): capability (default) | never
+      baseline: true           # built-in capability baseline (on by default)
+      rules:                   # evaluated in declaration order; the last match wins
+        - tool: bash           # optional: bash / pwsh; omitted = both apply
+          pattern: 'git status*'
+          action: allow        # narrow: allow only shapes like git status / git status -s…
+        - pattern: 'git push*'
+          action: ask          # a finer rule under the same prefix, written later, overrides
+        - pattern: 'rm -rf *'
+          action: deny         # blocks under both shells
 ```
 
 ### The three actions
@@ -385,29 +387,30 @@ allow that read once approved).
 
 ### The three pattern forms (detected automatically)
 ```yaml
-sandbox-allowlist:
-  noRead:
-    # (1) file-name pattern: no path separator → matched by name at any directory depth
-    - pattern: '*.pem'
-      action: deny
-    - pattern: '.env*'
-      action: deny
-    - pattern: 'id_rsa*'
-      action: deny
+- id: sandbox-allowlist-policy
+  config:
+    noRead:
+      # (1) file-name pattern: no path separator → matched by name at any directory depth
+      - pattern: '*.pem'
+        action: deny
+      - pattern: '.env*'
+        action: deny
+      - pattern: 'id_rsa*'
+        action: deny
 
-    # (2) full path + wildcard: contains a separator and * or ?
-    - pattern: 'D:\Vault\**\*.key'
-      action: deny
+      # (2) full path + wildcard: contains a separator and * or ?
+      - pattern: 'D:\Vault\**\*.key'
+        action: deny
 
-    # (3) directory-wide: an absolute path with a separator and no wildcard → the whole subtree is read-denied (listings included)
-    - pattern: 'D:\Vault'        # literal directory (= D:\Vault\**)
-      action: deny
-    - pattern: 'C:\Users\me\.ssh'
-      action: deny
+      # (3) directory-wide: an absolute path with a separator and no wildcard → the whole subtree is read-denied (listings included)
+      - pattern: 'D:\Vault'        # literal directory (= D:\Vault\**)
+        action: deny
+      - pattern: 'C:\Users\me\.ssh'
+        action: deny
 
-    # ask: use ask when you want "occasionally allow once"
-    - pattern: '*.crt'
-      action: ask
+      # ask: use ask when you want "occasionally allow once"
+      - pattern: '*.crt'
+        action: ask
 ```
 
 Pattern essentials (case-insensitive on Windows):
@@ -441,7 +444,7 @@ Pattern essentials (case-insensitive on Windows):
 | read / read_image (tools) | refused (the pre-execute gate denies directly; the fs layer throws `FS_READ_DENIED`) |
 | edit (which implicitly reads the old content first) | refused |
 | write **overwriting an existing file** (reads the old content back to build a diff) | refused |
-| write **creating** a file (reading no old content) | **allowed** (what is denied is reading, not writing) |
+| write **creating** a file (reading no old content) | **allowed** (what is denied is reading, not writing; still refused when the target sits under a denied directory) |
 | listDir | refuses to list a directory matched by a rule (a directory-level rule covers its whole subtree; a file-name rule also refuses a directory of the same name) |
 | `cat`/`type`/`Get-Content` in bash/pwsh | not interceptable in this release (see below) |
 | grep / glob tools (spawn the native ripgrep) | not interceptable in this release (see below) |

@@ -241,7 +241,11 @@ try {
   fenceVerdict = error?.code === 'FS_SANDBOX_DENIED' ? 'DENIED' : `OS refused (${error?.code})`
 }
 assert.notEqual(fenceVerdict, 'DENIED', 'fence must allow the trusted-root write')
-console.log(`write under trusted root: fence ${fenceVerdict}`)
+// The physical write cannot be asserted from inside the sandbox (restricted
+// token): say so out loud instead of letting the positive path pass silently.
+console.log(fenceVerdict === 'passed'
+  ? 'write under trusted root: fence passed and the OS accepted the write'
+  : `SKIP: the OS refused the physical write (${fenceVerdict}); only the fence verdict was checked`)
 
 let denied = false
 try {

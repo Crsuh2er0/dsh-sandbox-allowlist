@@ -35,13 +35,14 @@ DSH 默认只允许在工作区内（外加临时目录）写入。`allowedDirs`
 
 ### 语法
 ```yaml
-sandbox-allowlist:
-  allowedDirs:
-    - 'D:\Shared\Tools'   # 字面目录：整棵子树可写
-    - 'D:\Shared\**'      # 显式子树（含未来新建的子目录）
-    - 'D:\Data\logs\*'    # 现存的一级子目录
-    - 'D:\Archive\202?'      # ? 匹配单个非分隔符字符
-    - '/opt/tools/**'     # POSIX 同样支持
+- id: sandbox-allowlist-policy
+  config:
+    allowedDirs:
+      - 'D:\Shared\Tools'   # 字面目录：整棵子树可写
+      - 'D:\Shared\**'      # 显式子树（含未来新建的子目录）
+      - 'D:\Data\logs\*'    # 现存的一级子目录
+      - 'D:\Archive\202?'      # ? 匹配单个非分隔符字符
+      - '/opt/tools/**'     # POSIX 宿主；Windows 上必须写盘符（D:\opt\tools）
 ```
 
 ### 注意
@@ -139,19 +140,20 @@ dsh 的 bash / pwsh 工具执行命令前可能弹审批；命令被沙箱拒绝
 
 ### 语法
 ```yaml
-sandbox-allowlist:
-  commands:
-    default: delegate        # 未命中规则时：delegate=维持现状（默认）| allow | ask | deny
-    escalation: capability   # 沙箱升级自动放行（实验性）：capability（默认）| never
-    baseline: true           # 内置能力基线（默认开）
-    rules:                   # 按声明顺序求值，最后一条命中的生效
-      - tool: bash           # 可选：bash / pwsh；省略 = 两种都生效
-        pattern: 'git status*'
-        action: allow        # 窄规则：只放行 git status / git status -s… 这类形状
-      - pattern: 'git push*'
-        action: ask          # 同前缀下更细的规则放后面覆盖
-      - pattern: 'rm -rf *'
-        action: deny         # 两种 shell 都拦
+- id: sandbox-allowlist-policy
+  config:
+    commands:
+      default: delegate        # 未命中规则时：delegate=维持现状（默认）| allow | ask | deny
+      escalation: capability   # 沙箱升级自动放行（实验性）：capability（默认）| never
+      baseline: true           # 内置能力基线（默认开）
+      rules:                   # 按声明顺序求值，最后一条命中的生效
+        - tool: bash           # 可选：bash / pwsh；省略 = 两种都生效
+          pattern: 'git status*'
+          action: allow        # 窄规则：只放行 git status / git status -s… 这类形状
+        - pattern: 'git push*'
+          action: ask          # 同前缀下更细的规则放后面覆盖
+        - pattern: 'rm -rf *'
+          action: deny         # 两种 shell 都拦
 ```
 
 ### 三种动作
@@ -306,29 +308,30 @@ Auto 会话无沙箱（工作区外写天然放行），禁读锚定部署默认
 
 ### 三种模式（自动识别）
 ```yaml
-sandbox-allowlist:
-  noRead:
-    # ① 文件名模式：不含路径分隔符 → 任意目录深度按名字匹配
-    - pattern: '*.pem'
-      action: deny
-    - pattern: '.env*'
-      action: deny
-    - pattern: 'id_rsa*'
-      action: deny
+- id: sandbox-allowlist-policy
+  config:
+    noRead:
+      # ① 文件名模式：不含路径分隔符 → 任意目录深度按名字匹配
+      - pattern: '*.pem'
+        action: deny
+      - pattern: '.env*'
+        action: deny
+      - pattern: 'id_rsa*'
+        action: deny
 
-    # ② 完整路径 + 通配符：含分隔符且有 * 或 ?
-    - pattern: 'D:\Vault\**\*.key'
-      action: deny
+      # ② 完整路径 + 通配符：含分隔符且有 * 或 ?
+      - pattern: 'D:\Vault\**\*.key'
+        action: deny
 
-    # ③ 目录级：含分隔符、无通配符的绝对路径 → 整棵子树禁读（含目录列表）
-    - pattern: 'D:\Vault'        # 字面目录（= D:\Vault\**）
-      action: deny
-    - pattern: 'C:\Users\me\.ssh'
-      action: deny
+      # ③ 目录级：含分隔符、无通配符的绝对路径 → 整棵子树禁读（含目录列表）
+      - pattern: 'D:\Vault'        # 字面目录（= D:\Vault\**）
+        action: deny
+      - pattern: 'C:\Users\me\.ssh'
+        action: deny
 
-    # ask：想"偶尔放行一次"就用 ask
-    - pattern: '*.crt'
-      action: ask
+      # ask：想"偶尔放行一次"就用 ask
+      - pattern: '*.crt'
+        action: ask
 ```
 
 模式要点（Windows 大小写不敏感）：
@@ -355,7 +358,7 @@ sandbox-allowlist:
 | read / read_image（工具） | 拒绝（pre-execute 门直接 deny；fs 层抛 `FS_READ_DENIED`） |
 | edit（隐含先读旧内容） | 拒绝 |
 | write **覆盖已存在文件**（会回读旧内容生成 diff） | 拒绝 |
-| write **新建**文件（未读任何旧内容） | **允许**（禁的是读不是写） |
+| write **新建**文件（未读任何旧内容） | **允许**（禁的是读不是写；但目标位于禁读目录之下时仍拒绝） |
 | listDir | 拒绝列出命中规则的目录（目录级规则覆盖其整棵子树；文件名规则命中同名目录时同样拒绝） |
 | bash/pwsh 的 cat/type/Get-Content | 本期拦不到（见下） |
 | grep / glob 工具（spawn 原生 ripgrep） | 本期拦不到（见下） |
