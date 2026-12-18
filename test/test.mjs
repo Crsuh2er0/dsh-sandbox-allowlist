@@ -1446,6 +1446,8 @@ try {
     assert.equal(kind('git tag -s v1 -m x'), 'opaque', 'signing runs the configured gpg program')
     assert.equal(kind('git commit -S -m x'), 'opaque', 'commit -S signs too')
     assert.equal(kind('git commit -s -m x'), 'local-write', 'lower-case -s is only --signoff')
+    assert.equal(kind('git tag -uABC v1'), 'opaque', 'a glued key id still signs')
+    assert.equal(kind('git commit -SABC -m x'), 'opaque', 'commit -S with a glued key id too')
     assert.equal(kind('git commit-tree abc'), 'opaque', 'commit-tree without -m opens the editor')
     assert.equal(kind('git commit-tree abc -m msg'), 'local-write', 'with a message it is a plain write')
     assert.equal(kind('git grep -f patterns.txt'), 'read', 'grep -f names a pattern file, it does not force')
