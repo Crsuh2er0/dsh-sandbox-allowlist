@@ -193,6 +193,11 @@ assert.equal(
 
 // baseline off: behaviour is exactly what the rules say
 assert.equal(shouldAutoAllow(source([], { baseline: false }), 'bash', 'git status', ctx), false, 'baseline=false removes the built-in classes')
+assert.equal(
+  decide({ source: source([], { default: 'allow' }), tool: 'bash', command: 'acme-unknown --flag', phase: 'sandbox', context: ctx }).verdict,
+  'allow',
+  'default: allow authorizes an unmatched statement',
+)
 
 // out-of-scope redirect
 assert.equal(

@@ -707,6 +707,16 @@ assert.equal(ctxA.cwd, wsA, 'the command context cwd is the session workspace ro
 // it to keep a read-only session from auto-approving writes.
 assert.equal(policy._sessionMode(sessionA), policy.defaultMode, 'the session mode projects to the deployment default without an override')
 assert.equal(policy._commandContext(sessionA).mode, policy.defaultMode, 'the command context carries that mode')
+// strict: true turns an expansion problem into a throw (fail-fast) instead of a warn.
+{
+  const previous = policy.strict
+  policy.strict = true
+  try {
+    assert.throws(() => policy.expandRoots(['relative/path']), /absolute|trusted root/, 'strict mode turns an expansion problem into a throw')
+  } finally {
+    policy.strict = previous
+  }
+}
 const ctxNone = policy._commandContext()
 assert.ok(ctxNone.roots.some((root) => canon(root).toLowerCase() === canon(wsA).toLowerCase()), 'the instance-root context carries the instance workspace root')
 assert.ok(!ctxNone.roots.some((root) => canon(root).toLowerCase() === canon(sessionDirA).toLowerCase()), 'the instance-root context carries no session directories')

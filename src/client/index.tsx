@@ -1678,6 +1678,11 @@ export function makeStatePanel(t: Translate) {
     const [confirm, setConfirm] = useState<{ kind: 'revoke' | 'restore'; payload: { path: string; workspace: string } } | null>(null)
     // 操作 busy 层的最短展示封装：act 与手动刷新共用，让亚秒完成的操作也有
     // 可感知的加载反馈（一闪而过 ≈ 没点上）。
+    // 延时收 busy 的定时器随卸载清理：面板关掉后不该再 setBusy。
+    const busyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+    useEffect(() => () => {
+      if (busyTimerRef.current !== null) clearTimeout(busyTimerRef.current)
+    }, [])
     const withBusy = async (job: () => Promise<void>) => {
       setBusy(true)
       const startedAt = Date.now()
@@ -1685,7 +1690,7 @@ export function makeStatePanel(t: Translate) {
         await job()
       } finally {
         const wait = Math.max(0, BUSY_MIN_MS - (Date.now() - startedAt))
-        if (wait > 0) setTimeout(() => setBusy(false), wait)
+        if (wait > 0) busyTimerRef.current = setTimeout(() => setBusy(false), wait)
         else setBusy(false)
       }
     }

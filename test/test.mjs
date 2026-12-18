@@ -1296,6 +1296,11 @@ try {
     assert.equal(kind('git submodule add https://x'), 'external', 'cloning a submodule reaches the network')
     assert.equal(kind('git submodule status'), 'read', 'listing submodules reads')
     assert.deepEqual(pathTokens('-o../../outside/x'), ['../../outside/x'], 'a glued relative value is still a path')
+    // rg --pre runs a program per file; jq -o writes its output.
+    assert.equal(kind('rg --pre=evil .'), 'opaque', 'rg --pre executes a program')
+    assert.equal(kind('rg pattern .'), 'read', 'plain rg stays a read')
+    assert.equal(kind('jq -o out.json .'), 'local-write', 'jq -o writes a file')
+    assert.equal(kind('jq .a f.json'), 'read', 'plain jq stays a read')
     // A glob argument has no literal rule form: proposing `rm **` would
     // authorize more than the command did.
     assert.equal(suggestRule({ program: 'rm', rest: '*' }), null, 'a glob argument proposes no widening rule')

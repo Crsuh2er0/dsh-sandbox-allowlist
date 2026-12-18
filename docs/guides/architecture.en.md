@@ -104,8 +104,9 @@ directories** to that list, in two layers:
 
 - **Windows**: authorized directories must exist and be owned by the current user (the
   DACL must be writable); directories whose reclaim fails (e.g. ownership changed, DACL
-  no longer writable) stay in the grants manifest and are retried on the next reconcile,
-  while deleted directories count as reclaimed directly (a subdirectory that vanishes mid-reclaim is likewise not a failure, unless another directory in the same batch really failed). The reclaim host prefers the
+  no longer writable) leave the grant list and enter the pending-revoke record, retried on
+  the next reconcile; a deleted root counts as reclaimed, while a subdirectory that vanishes
+  mid-reclaim records one failure and is dropped as missing on the next pass. The reclaim host prefers the
   built-in Windows PowerShell 5.1 and falls back to PowerShell 7 (pwsh); if both are
   missing the reclaim is deferred with a warning. If the plugin was uninstalled while
   ACEs remain, `node scripts/revoke.mjs` cleans them up in an emergency (normally
