@@ -41,6 +41,7 @@ import {
 import { decide, makeScopePredicate, suggestRule } from '../lib/command-decision.mjs'
 import { classifyStatement, capabilityTables, pathTokens } from '../lib/command-classes.mjs'
 import { analyzeCommand } from '../lib/command-analyze.mjs'
+import { splitCommandSegments } from '../lib/command-structure.mjs'
 import { makeScriptExpander, scriptNameOf } from '../lib/command-expand.mjs'
 import {
   CommandAudit,
@@ -1375,6 +1376,11 @@ try {
     assert.deepEqual(cfgOutside.outside, ['D:/Elsewhere/cfg'], 'git config --file reports its out-of-workspace target')
     assert.equal(kind('date -s 2020-01-01'), 'opaque', 'setting the clock is not a read')
     assert.equal(kind('Where-Object { acme-unknown --delete-all }'), 'opaque', 'an unknown command in a block is opaque')
+    assert.equal(kind('Where-Object { Remove-Item x; if ($y) { Get-Process } }'), 'opaque', 'nested block content is judged as part of its parent block')
+    const blockSegments = splitCommandSegments('Get-ChildItem src | Where-Object { Remove-Item src\\junk.txt; Sort-Object Name }', 'pwsh')
+    assert.equal(blockSegments.length, 2, 'a script block stays one segment')
+    assert.ok(blockSegments[1].includes('Remove-Item'), 'its commands ride with the block')
+    assert.equal(noReadRuleIssues([{ pattern: 'D:\\..', action: 'deny' }]).length, 1, 'a dot-dot directory anchor is refused')
     // Quoting a flag does not change it: the guards decode tokens first.
     assert.equal(kind('find . "-exec" evil.sh'), 'opaque', 'a quoted flag is the same flag')
     assert.equal(kind('git branch "--delete" v1'), 'destructive', 'a quoted long flag is the same flag')
