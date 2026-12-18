@@ -1450,6 +1450,12 @@ try {
     assert.equal(kind('git commit-tree abc -m msg'), 'local-write', 'with a message it is a plain write')
     assert.equal(kind('git grep -f patterns.txt'), 'read', 'grep -f names a pattern file, it does not force')
     assert.equal(kind('git checkout -f main'), 'destructive', 'checkout -f still discards changes')
+    // git accepts a subcommand in any case: the tail must still be recognized.
+    assert.equal(kind('git STASH drop'), 'destructive', 'a capitalized subcommand is still stash drop')
+    assert.equal(kind('git SUBMODULE foreach sh'), 'opaque', 'and submodule foreach')
+    assert.equal(kind('git MAINTENANCE start'), 'opaque', 'and maintenance start')
+    assert.equal(kind('git REBASE --continue'), 'opaque', 'and rebase --continue')
+    assert.equal(kind('git CHECKOUT --ours f'), 'destructive', 'and checkout --ours')
     assert.equal(kind('git branch -a'), 'read', 'branch -a lists all branches')
     assert.equal(kind('find . -\\exec rm x'), 'opaque', 'an escaped flag letter is still the flag')
     assert.equal(kind('rg --\\pre cat file.txt'), 'opaque', 'rg --\\pre is rg --pre')
