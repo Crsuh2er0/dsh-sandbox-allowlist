@@ -1458,6 +1458,10 @@ try {
     assert.equal(kind('git init --template=/tmp/tpl'), 'opaque', 'a template directory can install hooks')
     assert.equal(kind('git init'), 'local-write', 'a plain init is a local write')
     assert.equal(kind('git config init.templateDir /tmp/tpl'), 'opaque', 'the persisted key is the same vector')
+    assert.equal(kind('git config web.browser calc'), 'opaque', 'help -w launches the configured browser')
+    assert.equal(kind('git help -w git'), 'opaque', 'and the launcher itself is opaque')
+    assert.equal(kind('git help git'), 'read', 'plain help only reads')
+    assert.equal(kind('pnpm exec powershell -enc AAA'), 'unknown', 'exec runs an arbitrary program, so no shortcut')
     assert.equal(kind('git checkout --patch'), 'destructive', 'checkout --patch discards working-tree changes')
     assert.equal(kind('npm view react'), 'external', 'viewing a package queries the registry over the network')
     assert.equal(kind('npm outdated'), 'external', 'outdated queries the registry too')
@@ -1657,6 +1661,8 @@ try {
     // 回归（H1）：目标是命令替换的重定向不可解析（fail-closed），绝不判无害
     const dynamicTarget = analyzeCommand('echo pwned > $(cat t.txt)', 'bash', { inScope: () => true })
     assert.ok(dynamicTarget.unresolved.some((item) => item.kind === 'redirect-target'), 'a substitution redirect target is unresolved')
+    const quotedDynamic = analyzeCommand('echo pwned > "out/$(cat t.txt)/report.txt"', 'bash', { inScope: () => true })
+    assert.ok(quotedDynamic.unresolved.some((item) => item.kind === 'redirect-target'), 'a substitution ANYWHERE in a quoted target is unresolved too')
 
     // 回归（M3）：>&2 等 fd 复制不是分隔符，语句不被 & 拆断
     const fdDup = analyzeCommand('echo hi >&2', 'bash', { inScope: () => true })
