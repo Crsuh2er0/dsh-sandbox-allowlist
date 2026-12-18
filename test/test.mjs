@@ -786,6 +786,9 @@ try {
   )
   assert.equal(resolveNoRead(vaultRules, 'D:\\Vault\\secret.txt')?.action, 'deny', 'the canonical spelling still matches')
   // 回归：中段的 `**/` 也要匹配零段（Vault 直属文件），文档示例正是 D:\Vault\**\*.key
+  // A trailing separator on the subtree form must not silently disable it.
+  const trailingSep = compileNoReadRules([{ pattern: 'D:\\Mid\\**\\', action: 'deny' }])
+  assert.equal(resolveNoRead(trailingSep, 'D:\\Mid\\a.key')?.action, 'deny', 'a trailing separator still means the subtree')
   const midStarStar = compileNoReadRules([{ pattern: 'D:\\Mid\\**\\*.key', action: 'deny' }])
   assert.equal(resolveNoRead(midStarStar, 'D:\\Mid\\a.key')?.action, 'deny', '**/ matches zero segments (direct child)')
   assert.equal(resolveNoRead(midStarStar, 'D:\\Mid\\deep\\a.key')?.action, 'deny', '**/ still matches deeper levels')
@@ -1317,6 +1320,7 @@ try {
     assert.deepEqual(pathTokens('-Path:D:\\Secrets\\log.txt'), ['D:\\Secrets\\log.txt'], 'a colon-separated option value is still a path')
     assert.deepEqual(pathTokens('-t:'), [], 'a colon separator argument is not a path')
     assert.deepEqual(pathTokens('D:evil'), ['D:evil'], 'a drive-relative token is path-like')
+    assert.deepEqual(pathTokens('a ..'), ['..'], 'a bare parent directory is path-like')
     const colonWrite = classifyStatement(describeStatement('Out-File -FilePath:D:\\Secrets\\log.txt'), { inScope: (token) => !token.startsWith('D:') })
     assert.deepEqual(colonWrite.outside, ['D:\\Secrets\\log.txt'], 'the colon form is scope-checked like the spaced form')
     assert.equal(kind('git checkout important.txt'), 'destructive', 'a bare file name discards working-tree changes')
@@ -1532,6 +1536,8 @@ try {
     assert.equal(inScope('D:/Elsewhere/x'), false)
     // Drive-relative (`D:evil`) resolves against D:'s own cwd, not the workspace.
     assert.equal(inScope('D:evil'), false, 'a drive-relative path cannot be proven in scope')
+    assert.equal(inScope('..'), false, 'a bare parent directory escapes the workspace')
+    assert.equal(inScope('.'), true, 'a bare current directory stays inside')
     assert.equal(inScope('D:'), false, 'a bare drive names its cwd')
     assert.equal(inScope('../../Elsewhere/x'), false, '.. escapes are resolved before the check')
     assert.equal(inScope('~/.ssh/id_rsa'), false, 'home-relative paths leave the workspace')

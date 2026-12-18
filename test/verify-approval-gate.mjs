@@ -239,6 +239,7 @@ assert.equal(shouldAutoAllow(source([]), 'bash', 'mkdir ./x', { ...ctx, mode: 'w
 assert.equal(shouldAutoAllow(source([{ pattern: 'mkdir *', action: 'allow' }]), 'bash', 'mkdir ./x', { ...ctx, mode: 'read-only' }), true, 'an explicit allow rule still authorizes in read-only')
 // A prefix that swaps in another executable never rides an allow rule.
 assert.equal(shouldAutoAllow(source([{ pattern: 'git status*', action: 'allow' }]), 'bash', 'GIT_SSH_COMMAND=/tmp/evil git status', ctx), false, 'a code-loading env prefix blocks the allow-rule escalation')
+assert.equal(shouldAutoAllow(source([{ pattern: 'git status*', action: 'allow' }]), 'bash', 'GIT_CONFIG_GLOBAL=/tmp/gitconfig git status', ctx), false, 'a config-source override blocks it too')
 
 // a colon-separated option value is a real target, not part of the flag
 assert.equal(
