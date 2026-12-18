@@ -813,6 +813,12 @@ try {
   const slashed = compileNoReadRules([{ pattern: 'D:/bank/', action: 'deny' }])
   assert.equal(resolveNoRead(slashed, 'D:/bank/x')?.action, 'deny', 'trailing-slash rule spelling normalizes')
   assert.equal(resolveNoRead(vaultRules, 'D:\\Vault\\')?.action, 'deny', 'trailing-slash target still hits the dir rule')
+  // 回归：点段拼写不得绕过目录规则（gate 与 fs 层比较口径一致）。
+  if (process.platform === 'win32') {
+    assert.equal(resolveNoRead(vaultRules, 'D:\\Vault\\sub\\..\\secret.txt')?.action, 'deny', 'a .. spelling still hits the dir rule')
+    assert.equal(resolveNoRead(vaultRules, 'D:\\Vault\\.\\secret.txt')?.action, 'deny', 'a . segment still hits the dir rule')
+    assert.equal(resolveNoRead(vaultRules, 'D:\\Vault2\\..\\Vault\\x.txt')?.action, 'deny', 'a sibling detour still resolves under the rule')
+  }
 
   // case sensitivity follows the platform convention (win insensitive)
   if (process.platform === 'win32') {
@@ -1742,6 +1748,13 @@ try {
     assert.ok(variableRedirect.unresolved.some((item) => item.kind === 'variable-path'), 'a variable redirect target is unresolved')
     const variablePath = analyzeCommand('mkdir $HOME/evil', 'bash', { inScope: () => true })
     assert.ok(variablePath.unresolved.some((item) => item.kind === 'variable-path'), 'a variable path token is unresolved')
+    // 回归：pwsh 的 (...) 是子表达式，体内命令必须参与判定，不能只看到外层 read。
+    const subexpression = analyzeCommand('cat (rm -rf D:/Repo/x)', 'pwsh', { inScope: () => true })
+    assert.ok(subexpression.statements.some((statement) => statement.program === 'rm'), 'a command inside a pwsh subexpression is analyzed')
+    const valueSubexpression = analyzeCommand('Write-Output (1 + 2)', 'pwsh', { inScope: () => true })
+    assert.equal(valueSubexpression.statements.length, 1, 'a value subexpression adds no statement')
+    const quotedSubexpression = analyzeCommand('Write-Output ("hello")', 'pwsh', { inScope: () => true })
+    assert.equal(quotedSubexpression.statements.length, 1, 'a quoted value subexpression adds no statement')
     // 回归：自动变量豁免只属于 pwsh。bash 没有这些自动变量，`$host` 是普通
     // 运行时变量，必须 fail-closed（否则 `cp secret.txt $host` 会被当成界内相对路径）。
     const bashHost = analyzeCommand('mkdir $host', 'bash', { inScope: () => true })
@@ -1938,6 +1951,25 @@ try {
       decide({ source: { rules: [] }, tool: 'pwsh', command: 'get-pwn.exe --delete-all', phase: 'escalation', context }).escalate,
       false,
       'an unknown get-* program never auto-escalates',
+    )
+    assert.equal(
+      decide({ source: { rules: [] }, tool: 'pwsh', command: 'cat (rm -rf D:/Repo/x)', phase: 'escalation', context }).escalate,
+      false,
+      'a destructive command inside a pwsh subexpression blocks escalation',
+    )
+    assert.equal(
+      decide({ source: { rules: [] }, tool: 'pwsh', command: 'Write-Output (1 + 2)', phase: 'escalation', context }).escalate,
+      true,
+      'a value subexpression does not block escalation',
+    )
+    const noReadContext = {
+      ...context,
+      noRead: (path) => String(path).toLowerCase().endsWith('secret.pem') ? { action: 'deny', pattern: '*.pem' } : null,
+    }
+    assert.equal(
+      decide({ source: { rules: [] }, tool: 'pwsh', command: 'Get-Content (Get-ChildItem D:/Repo/secret.pem)', phase: 'escalation', context: noReadContext }).escalate,
+      false,
+      'a noRead target inside a pwsh subexpression blocks escalation',
     )
 
     const explained = explainDecision(denyWins)

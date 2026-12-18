@@ -217,7 +217,7 @@ why a PowerShell pipeline does not require enumerating every cmdlet.
 
 1. **Split (structure)**: the command line is split into individual commands on
    `;` `&&` `&` `|` `||` and newlines (quote/escape aware); subcommands inside
-   `$( … )` and backticks are expanded recursively and judged together; redirection
+   `$( … )`, backticks and PowerShell `( … )` are expanded recursively and judged together; redirection
    targets are **resolved to paths** and compared against the workspace ∪ authorized
    directories; heredoc bodies with a **quoted delimiter** are treated as data
    (an unquoted body's `$( … )` is still expanded and judged); `FOO=bar cmd` has
@@ -242,7 +242,7 @@ why a PowerShell pipeline does not require enumerating every cmdlet.
   the start of the command (`git *` will not accidentally match `gitdb status`);
 - compound commands are **split and judged per segment** on `;` `|` `&&` `&` `||` and
   newlines; any segment denying ⇒ the whole is blocked, any segment asking ⇒ the whole asks;
-- subcommands inside `$( … )` / backticks are **expanded recursively and judged together**
+- subcommands inside `$( … )` / backticks / PowerShell `( … )` are **expanded recursively and judged together**
   (so `whoami` inside `echo $(whoami)` matches a deny rule aimed at `whoami`);
   redirections have their **target path resolved** and compared against workspace ∪
   authorized directories; heredoc bodies with a **quoted delimiter** are treated as
