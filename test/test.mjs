@@ -1503,6 +1503,8 @@ try {
     assert.ok(quotedMarker.statements.some((statement) => statement.text.trim() === 'echo done'), 'lines after the false opener stay visible to analysis')
     const realHeredoc = analyzeCommand('cat > ./out.txt <<EOF\nhello\nEOF\necho done', 'bash', { inScope: () => true })
     assert.equal(realHeredoc.statements.some((statement) => statement.text.includes('hello')), false, 'a real heredoc body is data, never a statement')
+    const plainHeredoc = analyzeCommand('cat <<EOF\nhello\nEOF\n', 'bash', { inScope: () => false })
+    assert.ok(plainHeredoc.redirects.every((item) => item.harmless === true), 'a heredoc delimiter is not a path target')
     assert.ok(realHeredoc.statements.some((statement) => statement.text.trim() === 'echo done'), 'statements after the heredoc body are analyzed')
 
     // 回归（Critical 1）：未加引号的分隔符不抑制展开——heredoc 正文里的
