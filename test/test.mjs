@@ -1329,6 +1329,12 @@ try {
     assert.equal(kind('git log -c pager.log=./evil.sh'), 'opaque', 'a per-subcommand pager is a program too')
     assert.equal(kind('git diff --config-env pager.diff=EVIL'), 'opaque', 'and --config-env covers it')
     assert.equal(kind('git config include.path /tmp/x'), 'opaque', 'an include can install any program key indirectly')
+    assert.equal(kind('git config core.exec-path ./evil'), 'opaque', 'exec-path decides which git-* binary runs')
+    assert.equal(kind('git status -c core.exec-path=./evil'), 'opaque', 'the -c spelling is the same key')
+    assert.equal(kind('git config filter.x.process ./evil'), 'opaque', 'a checkout filter runs a program')
+    assert.equal(kind('git config filter.x.clean ./evil'), 'opaque', 'clean runs on add')
+    assert.equal(kind('git config filter.x.smudge ./evil'), 'opaque', 'smudge runs on checkout')
+    assert.equal(kind('git config remote.x.proxy http://proxy.example:8080'), 'local-write', 'a remote proxy is a URL, not a program')
     assert.equal(kind('git config --global includeif.gitdir:/x.path y'), 'opaque', 'conditional includes pull config in too')
     // The two guardrail sets must not drift: every class a container rule may
     // inherit is suggestible, and every class it may not inherit is excluded.
@@ -1364,6 +1370,11 @@ try {
     // A patch writes wherever its CONTENT says: no capability-class shortcut.
     assert.equal(kind('git apply p.patch'), 'opaque', 'git apply writes paths named inside the patch')
     assert.equal(kind('git rebase -x rm -rf / main'), 'opaque', 'rebase --exec runs arbitrary commands')
+    assert.equal(kind('git rebase -xrm main'), 'opaque', 'a GLUED -x value is still an exec command')
+    assert.equal(kind('git rebase -xnode evil.js main'), 'opaque', 'and so is a glued interpreter')
+    assert.equal(kind('git --exec-path=./evil status'), 'opaque', '--exec-path redirects where git finds its subcommands')
+    assert.equal(kind('git status --exec-path=./evil'), 'opaque', 'the flag is judged wherever it appears')
+    assert.equal(kind('git --exec-path'), 'unknown', 'a bare --exec-path is not a subcommand (conservative, never allowed)')
     assert.equal(kind('git submodule add https://x'), 'external', 'cloning a submodule reaches the network')
     assert.equal(kind('git submodule status'), 'read', 'listing submodules reads')
     assert.equal(kind('git submodule update --init'), 'external', 'submodule update fetches from the remote')
