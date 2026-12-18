@@ -290,7 +290,9 @@ workspace/authorized directories does not fall through the capability backstop e
 preferred).
 
 **Environment-variable prefixes** (`FOO=bar cmd`) only block the capability fallback:
-explicit `allow` rules still apply as written.
+explicit `allow` rules still apply as written. Exception: a prefix naming a variable that
+injects a program to run (`LD_PRELOAD`, `NODE_OPTIONS`, `GIT_SSH_COMMAND`,
+`GIT_CONFIG_PARAMETERS`, `EDITOR`, …) never auto-escalates, even under an `allow` rule.
 
 **Metaprogram expansion**: `pnpm run <script>` / `pnpm <script>` reads the script text (with
 `pre`/`post` hooks) from the workspace `package.json` and judges by the real content. When

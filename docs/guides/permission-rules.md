@@ -232,6 +232,8 @@ dsh 的 bash / pwsh 工具执行命令前可能弹审批；命令被沙箱拒绝
 Auto 会话无沙箱（工作区外写天然放行），禁读锚定部署默认模式、继续生效。
 
 **环境变量前缀**（`FOO=bar cmd`）只拦能力类兜底：显式写的 `allow` 规则照常生效。
+例外：前缀若是 `LD_PRELOAD`、`NODE_OPTIONS`、`GIT_SSH_COMMAND`、`GIT_CONFIG_PARAMETERS`、
+`EDITOR` 这类「可注入要执行的程序」的变量，即使 `allow` 命中也不会自动放行升级。
 
 **元程序展开**：`pnpm run <script>` / `pnpm <script>` 会读工作区 `package.json` 的
 脚本文本（含 `pre`/`post` 钩子）按真实内容判定。读不到清单时保持保守。容器命令

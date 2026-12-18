@@ -1305,6 +1305,8 @@ try {
     assert.equal(kind('git status --config-env core.editor=EDITOR'), 'opaque', '--config-env installs the same program keys')
     assert.equal(kind('git log -ccore.fsmonitor=true'), 'opaque', 'a GLUED -c config is checked too')
     assert.equal(kind('git diff -c diff.x.command=sh'), 'opaque', 'per-driver commands are program installs')
+    assert.equal(kind('git config diff.mine.command evil'), 'opaque', 'a multi-character driver name is covered too')
+    assert.equal(kind('git status -c blame.mine.markup=evil'), 'opaque', 'and the blame driver')
     assert.deepEqual(pathTokens('cp "D:\\Shared\\Tools x\\secret" out'), ['D:\\Shared\\Tools x\\secret'], 'a quoted path with spaces stays one token')
     const toolsScope = makeScopePredicate(['D:/Shared/Tools'], 'D:/Shared/Tools')
     const spacedWrite = classifyStatement(describeStatement('cp "D:\\Shared\\Tools x\\secret" out'), { inScope: toolsScope })
