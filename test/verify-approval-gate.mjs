@@ -17,9 +17,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Context } from '@deepseek-ai/cordis'
 import PolicyPlugin from '../lib/policy.mjs'
+import { splitCommandSegments } from '../lib/command-structure.mjs'
 import {
-  splitCommandSegments,
-  pipelineFullyAllowed,
   shouldAutoAllow,
   explainForPrompt,
 } from '../lib/command-approval-gate.mjs'
@@ -75,7 +74,8 @@ assert.equal(classify('node --version').kind, 'read', 'node --version is a read-
 assert.equal(classify('ls -la').kind, 'read', 'ls reads')
 assert.equal(classify('sed -i s/a/b/ f.txt').kind, 'opaque', 'sed is opaque either way (its scripts can execute and write)')
 assert.equal(classify('find . -name "*.ts"').kind, 'read', 'find without -exec reads')
-assert.equal(classify('find . -exec rm {} \\;').kind, 'local-write', 'find -exec is not a read')
+assert.equal(classify('find . -exec rm {} \\;').kind, 'opaque', 'find -exec runs an arbitrary subcommand, so it is opaque rather than a benign write')
+assert.equal(classify('find . -delete').kind, 'destructive', 'find -delete overwrites without ask')
 if (process.platform === 'win32') {
   // PowerShell 动词分类跟随程序名归一化，而归一化只在 Windows 折叠大小写；
   // pwsh 工具本身也只在 Windows 注册（宿主 preset 的禁用条件），非 Windows 不覆盖。
@@ -214,21 +214,6 @@ assert.equal(
   'a command referencing a noRead target is never auto-escalated',
 )
 
-// ── pure: pipeline allow-check (legacy helper, unchanged meaning) ──────────
-const rules = [
-  { pattern: 'mvn *', action: 'allow' },
-  { pattern: 'git status*', action: 'allow' },
-  { pattern: 'pnpm build *', action: 'allow' },
-  { pattern: 'pnpm lint *', action: 'allow' },
-  { pattern: 'pnpm typecheck *', action: 'allow' },
-  { pattern: 'Select-Object *', action: 'allow', tool: 'pwsh' },
-]
-assert.equal(pipelineFullyAllowed(rules, 'pwsh', 'pnpm lint 2>&1 | Select-Object -Last 20'), true, 'both pipeline segments allow-listed (pwsh)')
-assert.equal(pipelineFullyAllowed(rules, 'bash', 'pnpm lint 2>&1 | Select-Object -Last 20'), false, 'Select-Object rule is pwsh-scoped, so the bash pipeline is NOT fully allowed')
-assert.equal(pipelineFullyAllowed(rules, 'pwsh', 'pnpm lint 2>&1 | whoami'), false, 'a non-allowed canary segment blocks auto-approval')
-assert.equal(pipelineFullyAllowed(rules, 'pwsh', 'pnpm lint'), false, 'the pattern needs its trailing argument prefix')
-assert.equal(pipelineFullyAllowed(rules, 'pwsh', ''), false, 'empty command never auto-approved')
-assert.equal(pipelineFullyAllowed(rules, 'bash', 'git status --porcelain'), true, 'the pattern matches the statement')
 
 // ── pure: pattern rules judge per statement ────────────────────────────────
 const argvRules = [

@@ -1,5 +1,7 @@
 # M1-03/04/05 自动化测试执行方案
 
+> 仅中文维护：本文件是历史测试记录 / 内部问题文档，不提供英文镜像（例外说明见 [docs/agents.md](../agents.md) 的双语纪律）。
+
 > 上游计划：[m1-03-04-05-test-plan.md](m1-03-04-05-test-plan.md)（范围、约束、排除项的唯一来源）。
 > 用例步骤明细：[m1-03-04-05-test-cases.md](m1-03-04-05-test-cases.md)。
 > 真机人工验收：[m1-03-04-05-manual-acceptance.md](m1-03-04-05-manual-acceptance.md)（不在本方案内）。

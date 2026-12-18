@@ -443,7 +443,7 @@ Pattern essentials (case-insensitive on Windows):
 | edit (which implicitly reads the old content first) | refused |
 | write **overwriting an existing file** (reads the old content back to build a diff) | refused |
 | write **creating** a file (reading no old content) | **allowed** (what is denied is reading, not writing) |
-| listDir (directory-wide rules) | refuses to list the denied directory and subdirectories within its tree |
+| listDir | refuses to list a directory matched by a rule (a directory-level rule covers its whole subtree; a file-name rule also refuses a directory of the same name) |
 | `cat`/`type`/`Get-Content` in bash/pwsh | not interceptable in this release (see below) |
 | grep / glob tools (spawn the native ripgrep) | not interceptable in this release (see below) |
 

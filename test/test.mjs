@@ -551,8 +551,11 @@ assert.match(denyReason('bash', 'rm -rf /'), /deny rule/)
       const flipped = dir.replace(/[a-z]/, (ch) => ch.toUpperCase())
       assert.equal(writeSidForDirectory(flipped), expected, 'canonicalization folds case/alias spellings')
       assert.notEqual(writeSidForDirectory(join(dirBase, 'other')), expected, 'another workspace derives another SID')
-      // 目录不存在也能重算（工作区已删除的残留识别场景）
-      assert.equal(writeSidForDirectory(join(dirBase, 'gone')), writeSidForDirectory(join(dirBase, 'gone')))
+      // 目录不存在也能重算（工作区已删除的残留识别场景）：形状正确且不与
+      // 存在的目录撞 SID
+      const goneSid = writeSidForDirectory(join(dirBase, 'gone'))
+      assert.match(goneSid, /^S-1-4-\d+-\d+$/, 'a missing directory still derives a well-formed SID')
+      assert.notEqual(goneSid, expected, 'a missing directory derives its own SID')
       // L6-03 微补：分隔符方向不影响派生（win32 resolve 归一，POSIX 本就是原生形态）；
       // 输出形状与 WORKSPACE_SID_SDDL_SOURCE 及文档示例一致
       assert.equal(writeSidForDirectory(dir.split('\\').join('/')), expected, 'separator direction folds into the same canonical SID')
@@ -632,6 +635,9 @@ try {
 
   // missing literal → empty, never an error
   assert.deepEqual(expandTrustedRoots(join(base, 'Nope')), [])
+  // an existing FILE is not a root: it would grant an ACE on a single file and
+  // never match the directory-based boundary checks
+  assert.throws(() => expandTrustedRoots(join(sharedA, 'file.txt')), /not a directory/)
 
   // missing prefix with meta → empty WITHOUT walking the drive (the prefix
   // does not exist, so no path can match)
@@ -1223,7 +1229,9 @@ try {
     assert.equal(kind('yq .a f.yml'), 'read', 'yq reads')
     assert.equal(kind('yq -i .a f.yml'), 'local-write', 'yq -i writes in place')
     assert.equal(kind('find . -name x'), 'read')
-    assert.equal(kind('find . -exec rm {} ;'), 'local-write', 'find -exec is not a read')
+    assert.equal(kind('find . -exec rm {} ;'), 'opaque', 'find -exec runs an arbitrary subcommand, so it is opaque rather than a benign write')
+  assert.equal(kind('find . -delete'), 'destructive', 'find -delete overwrites without ask')
+  assert.equal(kind('find . -fprint out.txt'), 'destructive', 'find -fprint writes a file')
     assert.equal(kind('python -c "x"'), 'opaque')
     assert.equal(kind('python --version'), 'read')
     if (process.platform === 'win32') {
@@ -1552,6 +1560,14 @@ try {
       assert.ok(!text.includes('\\Shared\\a'), 'the fold omits expanded directory paths')
       assert.ok(!text.includes('dir-1'), 'the fold omits expanded directory paths (large)')
     }
+
+    // The boundary text must not promise that every escalation prompts: the
+    // `capability` mode auto-approves benign ones, so the wording has to stay
+    // conditional (see shouldAutoEscalate).
+    assert.ok(
+      renderRootsContext({ patterns, roots: smallRoots }).includes('may be auto-approved'),
+      'the escalation sentence stays conditional instead of promising a prompt',
+    )
 
     // Singular grammar at one directory.
     assert.ok(renderRootsContext({ patterns: ['D:\\Shared'], roots: ['D:\\Shared'] }).includes('1 directory.'), 'one root renders the singular noun')

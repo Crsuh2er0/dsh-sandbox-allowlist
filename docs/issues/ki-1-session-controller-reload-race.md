@@ -1,5 +1,7 @@
 # KI-1 安装 / 卸载 / 启停插件时 session-controller 报「Agent resolver is already registered」
 
+> 仅中文维护：本文件是历史测试记录 / 内部问题文档，不提供英文镜像（例外说明见 [docs/agents.md](../agents.md) 的双语纪律）。
+
 - **状态**：dsh 运行时问题（0.2.0-rc.2 已确认），插件侧无法修复，规避方式可靠。
 - **影响范围**：桌面端在**运行中**对本插件做安装启用 / 禁用 / 卸载等动态操作时；
   理论上任何"替换 session-controller 所依赖服务"的插件都会触发。

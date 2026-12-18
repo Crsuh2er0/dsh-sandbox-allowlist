@@ -86,9 +86,9 @@ directories** to that list, in two layers:
 - **The capability class table is a conservative hand-written table**: programs missing
   from it are `unknown` (prompt only, never auto-approved). A few deliberate
   conservative choices: `sed` is classed `opaque` (its `e`/`w`/`r` commands can execute
-  and write files, so per-script parsing is unreliable); `get-*` PowerShell verbs are
-  treated as read-only by the approved-verb convention (not confirmable from the
-  string). Every program maps to exactly one table entry (`test/test.mjs` asserts the
+  and write files, so per-script parsing is unreliable); only the enumerated trusted `get-*` getters are classed
+  `read`; any other `get-*` (including self-named programs) stays `unknown` and only
+  prompts — the approved-verb convention is a naming habit, not a capability proof. Every program maps to exactly one table entry (`test/test.mjs` asserts the
   single source); new entries must come with tests.
 - **Metaprogram expansion only covers package.json scripts**: `pnpm run <script>`
   (including `pre`/`post` hooks) is judged by the script's real content; when the
@@ -103,7 +103,7 @@ directories** to that list, in two layers:
 - **Windows**: authorized directories must exist and be owned by the current user (the
   DACL must be writable); directories whose reclaim fails (e.g. ownership changed, DACL
   no longer writable) stay in the grants manifest and are retried on the next reconcile,
-  while deleted directories count as reclaimed directly. The reclaim host prefers the
+  while deleted directories count as reclaimed directly (a subdirectory that vanishes mid-reclaim is likewise not a failure, unless another directory in the same batch really failed). The reclaim host prefers the
   built-in Windows PowerShell 5.1 and falls back to PowerShell 7 (pwsh); if both are
   missing the reclaim is deferred with a warning. If the plugin was uninstalled while
   ACEs remain, `node scripts/revoke.mjs` cleans them up in an emergency (normally

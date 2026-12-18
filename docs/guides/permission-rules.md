@@ -356,7 +356,7 @@ sandbox-allowlist:
 | edit（隐含先读旧内容） | 拒绝 |
 | write **覆盖已存在文件**（会回读旧内容生成 diff） | 拒绝 |
 | write **新建**文件（未读任何旧内容） | **允许**（禁的是读不是写） |
-| listDir（目录级规则） | 拒绝列出被禁目录及其树内子目录 |
+| listDir | 拒绝列出命中规则的目录（目录级规则覆盖其整棵子树；文件名规则命中同名目录时同样拒绝） |
 | bash/pwsh 的 cat/type/Get-Content | 本期拦不到（见下） |
 | grep / glob 工具（spawn 原生 ripgrep） | 本期拦不到（见下） |
 
