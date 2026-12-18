@@ -65,8 +65,9 @@ DSH 沙箱允许写哪里 = 允许清单（allow-list）。本插件向清单**�
 - **元程序展开只覆盖 package.json 脚本**：`pnpm run <script>`（含 `pre`/`post`
   钩子）会按脚本真实内容判定，读不到清单或脚本名不存在时保持保守；
   `node script.mjs`、`mvn deploy` 之类没有能力类兜底，需要显式 `allow` 规则。
-  注意：若容器命令本身命中 `allow` 规则，该授权会覆盖展开后的脚本体（宽规则的
-  代价）。
+  注意：容器命令命中 `allow` 规则时，授权只继承给 `read` / `local-write` /
+  `repo-exec` 且无越界目标、无 env 前缀的脚本体；`opaque` / `destructive` /
+  `unknown` / `external` 的脚本仍按自身判定（否则一条 `pnpm *` 就能洗白任意脚本）。
 
 ## 已知限制
 

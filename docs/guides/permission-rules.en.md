@@ -4,9 +4,8 @@
 >
 > Applies to `v0.2.2-beta.2`, compatibility baseline dsh `0.2.0-rc.2`.
 
-> English translation based on the contribution by Bernd Weymann
-> ([@weymann](https://github.com/weymann)), with subsequent modifications by this
-> repository.
+> English translation based on a community contribution, with subsequent
+> modifications by this repository.
 
 This plugin adds three kinds of **configurable permission rule** on top of the official DSH
 sandbox. All of them are edited in the settings page's "Sandbox authorization" section and

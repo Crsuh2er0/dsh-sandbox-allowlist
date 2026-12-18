@@ -52,8 +52,8 @@ write 工具写授权目录应成功且无审批；写工作区外**非**可信�
 源码 `src/client/index.tsx`，运行时手写等价物 `lib/client.js`（两处必须保持一致，
 `test:client` 有防漂移断言）。界面文案全部走宿主词典服务（`ctx.locale`，
 namespace `sandbox-allowlist`），词典在 `src/client/locales.ts`（zh 真源 + en 镜像，
-`lib/client.js` 内联同步一份）。i18n 词典化改造采纳自
-Bernd Weymann（[@weymann](https://github.com/weymann)）的贡献。`lib/client.js` 是
+`lib/client.js` 内联同步一份）。i18n 词典化改造采纳自社区
+贡献（署名见提交历史）。`lib/client.js` 是
 **手工维护**的运行时产物（`__ModuleLoader__` 格式），`src/client/index.tsx` 是等价
 参考源：改任一侧都必须同步另一侧，由 `test:client` 的防漂移断言守护。`build:client`
 只做源码的类型检查（`tsc --noEmit`），不生成产物：

@@ -61,8 +61,8 @@ Source `src/client/index.tsx`, with the hand-written runtime equivalent `lib/cli
 (the two must stay in step; `test:client` has anti-drift assertions). All user-visible
 copy goes through the host locale service (`ctx.locale`, namespace `sandbox-allowlist`);
 the dictionaries live in `src/client/locales.ts` (zh source of truth + en mirror, with
-one inlined copy in `lib/client.js`). The i18n dictionary work was adopted from the
-contribution by Bernd Weymann ([@weymann](https://github.com/weymann)).
+one inlined copy in `lib/client.js`). The i18n dictionary work was adopted from a
+community contribution (attribution in the commit history).
 `lib/client.js` is a **hand-maintained** runtime artifact (`__ModuleLoader__` format)
 and `src/client/index.tsx` is its equivalent reference source: a change on either
 side must be mirrored on the other, guarded by the drift assertions in

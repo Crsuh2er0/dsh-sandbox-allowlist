@@ -24,9 +24,7 @@
  *     dsw 运行时令牌（--dsw-alias-* / --dsw-specific-*，带十六进制 fallback）。
  *   - i18n：全部用户可见文案走宿主词典服务（`locale` 是宿主自带的
  *     dsh-client-locale），词典在 ./locales（zh 真源 + en 镜像，回退链末端
- *     en）。词典化改造来自 Bernd Weymann（GitHub: @weymann）在其 fork
- *     https://github.com/weymann/dsh-sandbox-allowlist 提交 b814e0f
- *     （"dsh 0.1.7-rc.2 update"）中的贡献，本仓库采纳并扩展了 0.2.0 特有键。
+ *     en）。词典化改造采纳自社区贡献，本仓库扩展了 0.2.0 特有键。
  *
  * 数据流（dsh 0.2.0）：`ctx.configForms.get(<loader entry id>)` 取本插件条目的
  * 配置表单 → 表单编辑 → `form.set('allowedDirs' | 'commands' | 'noRead', …)`

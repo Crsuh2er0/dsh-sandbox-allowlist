@@ -38,7 +38,7 @@ import {
 import {
   describeStatement,
 } from '../lib/command-rules.mjs'
-import { decide, makeScopePredicate } from '../lib/command-decision.mjs'
+import { decide, makeScopePredicate, suggestRule } from '../lib/command-decision.mjs'
 import { classifyStatement, capabilityTables, pathTokens } from '../lib/command-classes.mjs'
 import { analyzeCommand } from '../lib/command-analyze.mjs'
 import { makeScriptExpander, scriptNameOf } from '../lib/command-expand.mjs'
@@ -1255,11 +1255,20 @@ try {
     assert.deepEqual(pathTokens('-oD:\\Windows\\x.txt'), ['D:\\Windows\\x.txt'], 'a path glued to a short option is still a path')
     assert.deepEqual(pathTokens('-Path:D:\\Secrets\\log.txt'), ['D:\\Secrets\\log.txt'], 'a colon-separated option value is still a path')
     assert.deepEqual(pathTokens('-t:'), [], 'a colon separator argument is not a path')
+    assert.deepEqual(pathTokens('D:evil'), ['D:evil'], 'a drive-relative token is path-like')
     const colonWrite = classifyStatement(describeStatement('Out-File -FilePath:D:\\Secrets\\log.txt'), { inScope: (token) => !token.startsWith('D:') })
     assert.deepEqual(colonWrite.outside, ['D:\\Secrets\\log.txt'], 'the colon form is scope-checked like the spaced form')
     assert.equal(kind('git checkout important.txt'), 'destructive', 'a bare file name discards working-tree changes')
     assert.equal(kind('git checkout main'), 'local-write', 'a branch switch is not destructive')
     assert.equal(kind('git rm x.txt'), 'destructive', 'git rm deletes the tracked file')
+    assert.equal(kind('git checkout release-1.2'), 'local-write', 'a dotted branch name is not a file')
+    assert.equal(kind('git stash drop'), 'destructive', 'dropping a stash discards uncommitted work')
+    assert.equal(kind('git stash list'), 'read', 'listing stashes stays a read')
+    assert.equal(kind('git worktree remove ../x'), 'destructive', 'removing a worktree deletes it')
+    // A glob argument has no literal rule form: proposing `rm **` would
+    // authorize more than the command did.
+    assert.equal(suggestRule({ program: 'rm', rest: '*' }), null, 'a glob argument proposes no widening rule')
+    assert.match(suggestRule({ program: 'git', rest: 'status --short' }), /git status\*/, 'a plain argument still yields a rule')
     assert.equal(kind('python -c "x"'), 'opaque')
     assert.equal(kind('python --version'), 'read')
     if (process.platform === 'win32') {
@@ -1408,6 +1417,9 @@ try {
     assert.equal(inScope('D:/Repo2/a.ts'), false, 'a sibling with a shared prefix is NOT inside')
     assert.equal(inScope('D:/Shared/Tools/x'), true, 'granted roots count as inside')
     assert.equal(inScope('D:/Elsewhere/x'), false)
+    // Drive-relative (`D:evil`) resolves against D:'s own cwd, not the workspace.
+    assert.equal(inScope('D:evil'), false, 'a drive-relative path cannot be proven in scope')
+    assert.equal(inScope('D:'), false, 'a bare drive names its cwd')
     assert.equal(inScope('../../Elsewhere/x'), false, '.. escapes are resolved before the check')
     assert.equal(inScope('~/.ssh/id_rsa'), false, 'home-relative paths leave the workspace')
     assert.equal(inScope('/etc/passwd'), false, 'a POSIX absolute path has no known mapping')

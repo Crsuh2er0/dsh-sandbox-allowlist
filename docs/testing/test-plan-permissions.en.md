@@ -1,7 +1,7 @@
 # Permission configuration test plan (dsh-sandbox-allowlist)
 
-> English translation contributed by Bernd Weymann ([@weymann](https://github.com/weymann)),
-> with local updates to the dsh 0.2.0-rc.2 semantics.
+> English translation based on a community contribution, with local updates to
+> the dsh 0.2.0-rc.2 semantics.
 
 > **Purpose**: this plan lets an executing agent in a session run end-to-end validation of
 > the plugin's four permission configuration kinds (authorized directories `allowedDirs` /

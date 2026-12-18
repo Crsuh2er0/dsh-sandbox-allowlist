@@ -94,9 +94,11 @@ directories** to that list, in two layers:
   (including `pre`/`post` hooks) is judged by the script's real content; when the
   manifest cannot be read or the script name does not exist, the engine stays
   conservative. `node script.mjs`, `mvn deploy` and the like have no capability-class
-  fallback and need an explicit `allow` rule. Note: if the container command itself
-  matches an `allow` rule, that authorization overrides the expanded script body (the
-  cost of a broad rule).
+  fallback and need an explicit `allow` rule. Note: when the container command matches
+  an `allow` rule, the authorization is inherited only by a script body that is
+  `read` / `local-write` / `repo-exec` with no out-of-scope target and no env prefix;
+  an `opaque` / `destructive` / `unknown` / `external` body is still judged on its own
+  (otherwise one `pnpm *` would launder arbitrary scripts).
 
 ## Known limitations
 

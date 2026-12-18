@@ -36,17 +36,13 @@
  * that is being reclaimed in the same run.
  */
 
-import { createHash } from 'node:crypto'
-import { existsSync, mkdtempSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
-
-/** Mirrors `workspaceWriteSid` in @deepseek-ai/dsh-sandbox-windows-acl. */
-function workspaceWriteSid(workspaceRoot) {
-  const digest = createHash('sha256').update(workspaceRoot, 'utf8').digest()
-  return `S-1-4-${digest.readUInt32LE(0) % (2 ** 30 - 1) + 1}-${digest.readUInt32LE(4) % (2 ** 30 - 1) + 1}`
-}
+// One SID derivation for the whole package (canonicalization included): a
+// hand-copied formula here would drift from the manifest's expected SID.
+import { writeSidForDirectory } from '../lib/acl-scan.mjs'
 
 const [, , workspaceRoot, ...dirs] = process.argv
 if (workspaceRoot === undefined || dirs.length === 0) {
@@ -58,13 +54,7 @@ if (process.platform !== 'win32') {
   process.exit(0)
 }
 
-let canonical
-try {
-  canonical = resolve(realpathSync.native(workspaceRoot))
-} catch {
-  canonical = resolve(workspaceRoot)
-}
-const sid = workspaceWriteSid(canonical)
+const sid = writeSidForDirectory(workspaceRoot)
 console.log(`workspace write SID: ${sid}`)
 
 /** PowerShell program applied to every directory under the targets. */

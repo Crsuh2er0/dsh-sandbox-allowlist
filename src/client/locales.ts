@@ -8,11 +8,9 @@
  * `fallbackChain`), so an English string is served on any non-Chinese host
  * without the plugin choosing a language itself.
  *
- * i18n 词典来自 Bernd Weymann（GitHub: @weymann）的贡献：其将本仓库 fork 为
- * https://github.com/weymann/dsh-sandbox-allowlist 并在提交 b814e0f
- * （"dsh 0.1.7-rc.2 update"）中新增了本文件与客户端词典化改造，本仓库采纳该
- * 实现；在此基础上扩展了 0.2.0 特有界面的键（插件面板摘要、只读降级与保存
- * 失败文案、provider 平台提示、重置按钮 title），见「local extensions」分组。
+ * 词典化改造采纳自社区贡献；本仓库在此基础上扩展了 0.2.0 特有界面的键（插件
+ * 面板摘要、只读降级与保存失败文案、provider 平台提示、重置按钮 title），见
+ * 「local extensions」分组。
  *
  * @module dsh-sandbox-allowlist/client/locales
  */

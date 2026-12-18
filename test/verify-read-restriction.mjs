@@ -137,7 +137,17 @@ try {
       (error) => isFsReadDenied(error),
       'the freshly created restricted file is not readable',
     )
+  } else {
+    console.log('   (the OS refused the physical write; the read-denial path is asserted on a direct fixture instead)')
   }
+  // Deterministic counterpart, independent of the restricted token's write
+  // ability: materialize the file directly, then prove the fence refuses it.
+  writeFileSync(T('fresh2.pem'), 'new pem content\n', 'utf8')
+  await assert.rejects(
+    () => ctx.fs.readText(target(T('fresh2.pem'))),
+    (error) => isFsReadDenied(error),
+    'a restricted-format file is never readable, however it was created',
+  )
   // ask rules are NOT enforced at the fence (approval lives at the gate)
   assert.equal(await ctx.fs.readText(target(T('cert.crt'))), 'certificate data\n', 'ask-rule reads are not hard-blocked by the fence')
   console.log('2b. plain reads / new restricted-format creation / ask-rule reads pass the fence')
