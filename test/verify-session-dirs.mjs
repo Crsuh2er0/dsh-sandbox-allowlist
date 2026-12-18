@@ -723,9 +723,10 @@ assert.ok(!ctxNone.roots.some((root) => canon(root).toLowerCase() === canon(sess
     // Re-register the gate now that `tools` is available; the effect registers
     // the pre-execute listener that calls getContext(exec.agent?.session).
     // Premise: the first registration never ran its inject callback (no `tools`
-    // then), so exactly ONE listener exists here and `captured` has one shape.
-    // If inject semantics ever changed to re-run, this would double-register
-    // and `captured[0]` would silently cover only half the evidence.
+    // then), so exactly ONE listener exists here. The premise is asserted, not
+    // assumed: `captured.length === 1` below fails loudly if inject semantics
+    // ever change to re-run the callback (a second registration), and the
+    // every() check covers every captured session rather than just the first.
     policy._registerCommandGate(ctx)
     // Wait for the inject callback instead of betting on a fixed delay.
     const injectDeadline = Date.now() + 5000
