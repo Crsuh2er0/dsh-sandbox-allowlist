@@ -2162,9 +2162,9 @@ try {
         'an unprovable or wrapped cd cannot hide a dir noRead target: ' + command,
       )
     }
-    for (const command of ['"cd" Vault && cat config.json', "'cd' Vault && cat config.json"]) {
+    for (const command of ['"cd" Vault && cat config.json', "'cd' Vault && cat config.json", "command 'cd' Vault && cat config.json", 'builtin "cd" Vault && cat config.json']) {
       assert.equal(
-        decide({ source: { rules: [{ pattern: 'cd *', action: 'allow' }, { pattern: 'cat *', action: 'allow' }], default: 'delegate' }, tool: 'bash', command, phase: 'escalation', context: dirNoRead }).escalate,
+        decide({ source: { rules: [{ pattern: 'cd *', action: 'allow' }, { pattern: 'cat *', action: 'allow' }, { pattern: 'command *', action: 'allow' }, { pattern: 'builtin *', action: 'allow' }], default: 'delegate' }, tool: 'bash', command, phase: 'escalation', context: dirNoRead }).escalate,
         false,
         'a quoted cd cannot hide a dir noRead target: ' + command,
       )
