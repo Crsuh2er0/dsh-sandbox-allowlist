@@ -1373,6 +1373,9 @@ try {
     assert.deepEqual(pathTokens('-Path:D:\\Secrets\\log.txt'), ['D:\\Secrets\\log.txt'], 'a colon-separated option value is still a path')
     assert.deepEqual(pathTokens('-t:'), [], 'a colon separator argument is not a path')
     assert.deepEqual(pathTokens('D:evil'), ['D:evil'], 'a drive-relative token is path-like')
+    assert.deepEqual(pathTokens('-oD:evil'), ['D:evil'], 'a drive-relative value glued to a short option is still a path')
+    assert.deepEqual(pathTokens('-o"D:evil"'), ['D:evil'], 'and a quoted glued drive-relative value too')
+    assert.deepEqual(pathTokens('-Type:File'), [], 'a named-parameter value stays a plain value')
     assert.deepEqual(pathTokens('a ..'), ['..'], 'a bare parent directory is path-like')
     const colonWrite = classifyStatement(describeStatement('Out-File -FilePath:D:\\Secrets\\log.txt'), { inScope: (token) => !token.startsWith('D:') })
     assert.deepEqual(colonWrite.outside, ['D:\\Secrets\\log.txt'], 'the colon form is scope-checked like the spaced form')
@@ -1873,6 +1876,7 @@ try {
     assert.equal(escalate({ rules: [], default: 'delegate' }, "cat $'secret.pem'").escalate, false, 'and a noRead target cannot hide behind it')
     const driveRelative = escalate({ rules: [{ pattern: 'curl *', action: 'allow' }], default: 'delegate' }, 'curl -o D:evil https://example.com')
     assert.equal(driveRelative.escalate, false, 'a drive-relative target is unprovable, so it blocks too')
+    assert.equal(escalate({ rules: [], default: 'delegate' }, 'sort -oD:evil').escalate, false, 'a glued drive-relative write target blocks too')
     for (const target of ['..', '\\Windows\\Temp\\evil']) {
       const relative = escalate({ rules: [{ pattern: 'curl *', action: 'allow' }], default: 'delegate' }, `curl -o ${target} https://example.com`)
       assert.equal(relative.escalate, false, `a relative/rooted target (${target}) is checked like any other path`)
