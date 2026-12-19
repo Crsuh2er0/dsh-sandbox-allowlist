@@ -2097,13 +2097,19 @@ try {
       false,
       'a noRead target inside a pwsh subexpression blocks escalation',
     )
-    for (const command of ['cat "secret".pem', 'cat ./"secret".pem', 'cat ."secret.pem"']) {
+    for (const command of ['cat "secret".pem', 'cat ./"secret".pem', 'cat ."secret.pem"', 'cat se\\cret.pem', 'cat secret\\.pem']) {
       assert.equal(
         decide({ source: { rules: [] }, tool: 'bash', command, phase: 'escalation', context: noReadContext }).escalate,
         false,
         'quotes inside a word cannot hide a noRead target: ' + command,
       )
     }
+    const vaultNoRead = { ...context, noRead: (path) => String(path).toLowerCase().includes('vault') ? { action: 'deny', pattern: 'vault' } : null }
+    assert.equal(
+      decide({ source: { rules: [] }, tool: 'bash', command: 'cat D:/Repo/Vau\\lt/secret.txt', phase: 'escalation', context: vaultNoRead }).escalate,
+      false,
+      'a backslash-escaped directory segment cannot hide a noRead target',
+    )
     assert.equal(escalate({ rules: [], default: 'delegate' }, 'mkdir {D:/Elsewhere/a,D:/Elsewhere/b}').escalate, false, 'brace-expanded members are scope-checked')
     assert.equal(escalate({ rules: [], default: 'delegate' }, 'mkdir {a,b}').escalate, true, 'in-scope brace members still auto-escalate')
     assert.equal(escalate({ rules: [], default: 'delegate' }, 'echo hi > {D:/Elsewhere/a,D:/Elsewhere/b}').escalate, false, 'brace-expanded redirect targets are scope-checked')
