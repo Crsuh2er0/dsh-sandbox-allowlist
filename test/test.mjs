@@ -1422,6 +1422,10 @@ try {
     assert.equal(kind("Where-Object { $_.Length -gt '{' ; Remove-Item x }", { tool: 'pwsh' }), 'opaque', 'and a quoted brace before a mutating command is no escape either')
     assert.equal(kind('Where-Object { $_.Length -gt 1000 }'), 'read', 'a plain property filter stays a read')
     assert.equal(kind('cat {a,b}.txt'), 'read', 'bash brace expansion is not a pwsh script block')
+    assert.equal(kind('find . {a,-delete}'), 'destructive', 'a guard flag in one brace member is judged')
+    assert.equal(kind('rg {a,--pre=sh} x'), 'opaque', 'and an executing flag too')
+    assert.equal(kind('git log {--paginate,a}'), 'opaque', 'git flags are judged per member as well')
+    assert.equal(kind('git config {a,-e} user.name'), 'opaque', 'the editor guard sees a brace member too')
     assert.equal(kind('Select-Object { .\\x.ps1 }', { tool: 'pwsh' }), 'opaque', 'dot-sourcing inside a block is opaque')
     // Provider writes reach outside the filesystem fence (registry Run keys).
     assert.equal(kind('Set-ItemProperty HKCU:\\Software\\x -Name y -Value z'), 'opaque', 'a registry write is not a benign file write')
@@ -1530,6 +1534,7 @@ try {
     assert.equal(kind('git rebase --edit-todo'), 'opaque', 'editing the todo list opens the editor')
     assert.equal(kind('git branch --edit-description feature'), 'opaque', 'editing a branch description opens it too')
     assert.deepEqual(splitCommandSegments('cat <&3', 'bash'), ['cat <&3'], 'input-side fd duplication is not a separator')
+    assert.deepEqual(splitCommandSegments('git status {a; rm -rf x}', 'bash'), ['git status {a', 'rm -rf x}'], 'bash braces do not hide a separator')
     assert.equal(kind('git branch -a'), 'read', 'branch -a lists all branches')
     if (process.platform === 'win32') {
       assert.equal(kind('New-Item -ItemType HardLink -Path ./h -Target ./secret.pem'), 'opaque', 'a hard link shares the target content, so it is opaque')
@@ -2027,6 +2032,7 @@ try {
       'a brace member matching noRead blocks escalation',
     )
     assert.equal(escalate({ rules: [], default: 'delegate' }, 'git stash push -- /outside/x').escalate, false, 'stash pathspecs are scope-checked')
+    assert.equal(escalate({ rules: [], default: 'delegate' }, 'git status {a; rm -rf x}').escalate, false, 'a command hidden after a brace is still split and judged')
     assert.equal(
       decide({ source: { rules: [], default: 'deny' }, tool: 'bash', command: 'cat $(foo', phase: 'sandbox', context }).verdict,
       'deny',
