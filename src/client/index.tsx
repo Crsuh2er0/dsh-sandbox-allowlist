@@ -1849,8 +1849,14 @@ export function makeStatePanel(t: Translate) {
       pending: { label: t('status.statePending'), dot: 'sabx-dot-ask', title: t('status.dotPending') },
       revoked: { label: t('status.stateRevoked'), dot: 'sabx-dot-revoked', title: t('status.dotRevoked') },
     }
+    const filterLabels: Record<StateKind, string> = {
+      granted: t('status.filterGranted'),
+      failed: t('status.filterFailed'),
+      pending: t('status.filterPending'),
+      revoked: t('status.filterRevoked'),
+    }
     const filters = [{ key: 'all', label: t('status.filterAll') }].concat(
-      STATE_KINDS.map((kind) => ({ key: kind, label: kindMeta[kind].label })),
+      STATE_KINDS.map((kind) => ({ key: kind, label: filterLabels[kind] })),
     )
 
     const rowNodes = filtered.map((row) => {
