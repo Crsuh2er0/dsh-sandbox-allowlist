@@ -1769,7 +1769,7 @@ try {
   {
     const nested = analyzeCommand('echo $(echo $(whoami))', 'bash', { inScope: () => true })
     assert.deepEqual(nested.statements.map((statement) => statement.program), ['whoami', 'echo', 'echo'], 'nested substitutions are analyzed innermost-first')
-    assert.equal(nested.unresolved.length, 0, 'two levels is inside the default depth budget')
+    assert.ok(nested.unresolved.some((item) => item.kind === 'variable-path'), 'a whole-argument substitution is a runtime value')
 
     const backtick = analyzeCommand('echo `whoami`', 'bash', { inScope: () => true })
     assert.deepEqual(backtick.statements.map((statement) => statement.program), ['whoami', 'echo'], 'bash backticks are substitutions')
@@ -1779,11 +1779,11 @@ try {
     const embedded = analyzeCommand('cat secret.$(echo pem)', 'bash', { inScope: () => true })
     assert.ok(embedded.unresolved.some((item) => item.kind === 'embedded-substitution'), 'a substitution inside a word is unresolved')
     const standalone = analyzeCommand('git commit -m "$(date +%F)"', 'bash', { inScope: () => true })
-    assert.equal(standalone.unresolved.length, 0, 'a whole-argument substitution stays resolved')
+    assert.ok(standalone.unresolved.some((item) => item.kind === 'variable-path'), 'a whole-argument substitution is a runtime value')
     const embeddedQuoted = analyzeCommand('cat "$(echo config).json"', 'bash', { inScope: () => true })
     assert.ok(embeddedQuoted.unresolved.some((item) => item.kind === 'embedded-substitution'), 'a literal suffix after a quoted substitution is unresolved')
     const wholeQuoted = analyzeCommand('cat "$(date)"', 'bash', { inScope: () => true })
-    assert.equal(wholeQuoted.unresolved.length, 0, 'a wholly quoted substitution stays resolved')
+    assert.ok(wholeQuoted.unresolved.some((item) => item.kind === 'variable-path'), 'a wholly quoted substitution is a runtime value too')
 
     const depth = analyzeCommand('echo $(echo $(echo $(whoami)))', 'bash', { inScope: () => true, maxDepth: 1 })
     assert.ok(depth.unresolved.some((item) => item.kind === 'depth-exceeded'), 'recursion overflow is unresolved (fail-closed)')
@@ -1986,6 +1986,7 @@ try {
     const escalate = (source, command, tool = 'bash') => decide({ source, tool, command, phase: 'escalation', context })
     const externalWrite = escalate({ rules: [{ pattern: 'curl *', action: 'allow' }], default: 'delegate' }, 'curl -o C:/outside/x https://example.com')
     assert.equal(externalWrite.escalate, false, 'an out-of-scope local target blocks the escalation even under an allow rule')
+    assert.equal(escalate({ rules: [], default: 'delegate' }, 'cp a.txt $(cat list.txt)').escalate, false, 'a whole-word substitution is a runtime value')
     const externalUrl = escalate({ rules: [{ pattern: 'curl *', action: 'allow' }], default: 'delegate' }, 'curl https://example.com')
     assert.equal(externalUrl.escalate, true, 'a bare URL is not a local path')
     const cloneOutside = escalate({ rules: [{ pattern: 'git clone *', action: 'allow' }], default: 'delegate' }, 'git clone https://example.com/x.git C:/outside/dir')
@@ -2022,10 +2023,11 @@ try {
     const multilineDeny = sandbox({ rules: [{ pattern: 'rm *', action: 'deny' }], default: 'delegate' }, 'rm -rf "a\nb"')
     const bodyDeny = sandbox({ rules: [{ pattern: 'bash *', action: 'allow' }, { pattern: 'curl *', action: 'deny' }], default: 'delegate' }, 'bash -c "curl https://evil.example.com"')
     assert.equal(bodyDeny.verdict, 'deny', 'a deny rule sees the interpreter body')
-    for (const command of ['command -p rm -rf D:/Repo/x', 'eval "rm -rf D:/Repo/x"', '(rm -rf D:/Repo/x)', 'coproc rm -rf D:/Repo/x', 'case a in a) rm -rf D:/Repo/x;; esac', 'f() { rm -rf D:/Repo/x; }; f']) {
+    for (const command of ['command -p rm -rf D:/Repo/x', 'eval "rm -rf D:/Repo/x"', '(rm -rf D:/Repo/x)', 'coproc rm -rf D:/Repo/x', 'case a in a) rm -rf D:/Repo/x;; esac', 'case a in x|y) rm -rf D:/Repo/x;; esac', 'f() { rm -rf D:/Repo/x; }; f', 'setsid -w rm -rf D:/Repo/x', 'nohup -- rm -rf D:/Repo/x']) {
       assert.equal(sandbox({ rules: [{ pattern: 'rm -rf *', action: 'deny' }], default: 'delegate' }, command).verdict, 'deny', 'a deny rule sees the wrapped or grouped command: ' + command)
     }
     assert.equal(sandbox({ rules: [{ pattern: 'remove-item *', action: 'deny' }], default: 'delegate' }, 'ForEach-Object { Remove-Item D:/Repo/x }', 'pwsh').verdict, 'deny', 'a deny rule sees a PowerShell script block')
+    assert.equal(sandbox({ rules: [{ pattern: 'rm -rf *', action: 'deny' }], default: 'delegate' }, 'git commit -m "fix { rm -rf old }"').verdict, 'allow', 'braces inside quotes are text, not a script block (no deny)')
     assert.equal(sandbox({ rules: [{ pattern: 'rm -rf *', action: 'deny' }], default: 'delegate' }, 'bash -c "rm -rf D:/Repo/x" ; echo ${X}').verdict, 'deny', 'deny survives an unresolved fragment elsewhere')
     for (const command of ['bash -c "echo a && curl https://evil.example.com"', 'bash -c "echo a && git push origin main"', 'bash -c "echo a; rm -rf ./src"']) {
       assert.equal(
@@ -2045,6 +2047,8 @@ try {
     }
     const encodedCurl = Buffer.from('curl https://evil.example.com', 'utf16le').toString('base64')
     assert.equal(sandbox({ rules: [{ pattern: 'pwsh *', action: 'allow' }, { pattern: 'curl *', action: 'deny' }], default: 'delegate' }, 'pwsh -enc ' + encodedCurl, 'pwsh').verdict, 'deny', 'an encoded pwsh body is decoded and judged')
+    assert.equal(sandbox({ rules: [{ pattern: 'pwsh *', action: 'allow' }, { pattern: 'curl *', action: 'deny' }], default: 'delegate' }, 'pwsh -e ' + encodedCurl, 'pwsh').verdict, 'deny', 'the -e abbreviation of -EncodedCommand is decoded')
+    assert.equal(sandbox({ rules: [{ pattern: 'pwsh *', action: 'allow' }, { pattern: 'curl *', action: 'deny' }], default: 'delegate' }, 'pwsh -ec ' + encodedCurl, 'pwsh').verdict, 'deny', 'the -ec alias of -EncodedCommand is decoded')
     const encodedWrite = Buffer.from('echo pwn > D:/Elsewhere/out.txt', 'utf16le').toString('base64')
     assert.equal(escalate({ rules: [{ pattern: 'pwsh *', action: 'allow' }], default: 'delegate' }, 'pwsh -enc ' + encodedWrite, 'pwsh').escalate, false, 'an encoded pwsh body is scope-checked')
     assert.equal(sandbox({ rules: [{ pattern: 'timeout *', action: 'allow' }, { pattern: 'bash *', action: 'allow' }, { pattern: 'curl *', action: 'deny' }], default: 'delegate' }, "timeout 5 bash -c 'curl https://evil.example.com'").verdict, 'deny', 'timeout is a wrapper: its body is judged')
@@ -2238,7 +2242,7 @@ try {
       false,
       'an out-of-scope path inside an interpreter body is scope-checked',
     )
-    for (const command of ["bash -c'echo pwn > D:/Elsewhere/out.txt'", "bash '-c' 'cat D:/Elsewhere/secret'", 'bash "-c" "echo pwn > D:/Elsewhere/out.txt"', 'cmd /c "echo pwn > D:/Elsewhere/out.txt"', 'cmd /c mkdir D:/Elsewhere/x', 'pwsh -c mkdir D:/Elsewhere/x', 'cmd /cmkdir D:/Elsewhere/x', 'pwsh -cmkdir D:/Elsewhere/x']) {
+    for (const command of ["bash -c'echo pwn > D:/Elsewhere/out.txt'", "bash '-c' 'cat D:/Elsewhere/secret'", 'bash "-c" "echo pwn > D:/Elsewhere/out.txt"', 'cmd /c "echo pwn > D:/Elsewhere/out.txt"', 'cmd /c mkdir D:/Elsewhere/x', 'pwsh -c mkdir D:/Elsewhere/x', 'cmd /cmkdir D:/Elsewhere/x', 'pwsh -cmkdir D:/Elsewhere/x', 'cmd /k mkdir D:/Elsewhere/x', 'cmd /r mkdir D:/Elsewhere/x']) {
       assert.equal(
         decide({ source: { rules: [{ pattern: 'bash *', action: 'allow' }, { pattern: 'cmd *', action: 'allow' }, { pattern: 'pwsh *', action: 'allow' }], default: 'delegate' }, tool: 'bash', command, phase: 'escalation', context }).escalate,
         false,

@@ -99,7 +99,7 @@ assert.deepEqual(
 assert.equal(analyzed.redirects.length, 1, 'the redirect is resolved, not refused')
 assert.equal(analyzed.redirects[0].target, './log.txt', 'redirect target captured')
 assert.equal(analyzed.redirects[0].inScope, true, 'relative target resolves inside the workspace')
-assert.equal(analyzed.unresolved.length, 0, 'nothing unresolved about a substitution + redirect')
+assert.ok(analyzed.unresolved.some((item) => item.kind === 'variable-path'), 'a whole-word substitution is a runtime value')
 
 const heredoc = analyzeCommand('cat <<EOF > ./notes.md\nhello\nEOF\n', 'bash', { inScope: () => true })
 assert.equal(heredoc.unresolved.length, 0, 'a heredoc is data, not an unresolved structure')
@@ -124,7 +124,7 @@ const source = (rules, extra = {}) => ({ rules, default: 'delegate', ...extra })
 
 // Capability baseline: read-only and in-scope writes need no rule at all.
 assert.equal(shouldAutoAllow(source([]), 'bash', 'git status --porcelain && git diff --stat', ctx), true, 'read-only chain auto-escalates with no rules')
-assert.equal(shouldAutoAllow(source([]), 'bash', 'echo $(whoami)', ctx), true, 'a read-only substitution auto-escalates (the old shape guard refused it)')
+assert.equal(shouldAutoAllow(source([]), 'bash', 'echo $(whoami)', ctx), false, 'a whole-word substitution is a runtime value, so it never auto-escalates')
 assert.equal(shouldAutoAllow(source([]), 'bash', 'cat <<EOF > ./notes.md\nhello\nEOF\n', ctx), true, 'an in-workspace redirect auto-escalates')
 if (process.platform === 'win32') {
   assert.equal(shouldAutoAllow(source([]), 'pwsh', 'Get-ChildItem src -Recurse | Where-Object { $_.Length -gt 1000 } | Select-Object -First 5', ctx), true, 'a pwsh read pipeline auto-escalates (no cmdlet enumeration needed)')
