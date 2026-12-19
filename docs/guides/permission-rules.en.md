@@ -243,8 +243,8 @@ why a PowerShell pipeline does not require enumerating every cmdlet.
 - compound commands are **split and judged per segment** on `;` `|` `&&` `&` `||` and
   newlines; any segment denying ⇒ the whole is blocked, any segment asking ⇒ the whole asks;
 - subcommands inside `$( … )` / backticks / PowerShell `( … )` are **expanded recursively and judged together**
-  (so `whoami` inside `echo $(whoami)` matches a deny rule aimed at `whoami`);
-  redirections have their **target path resolved** and compared against workspace ∪
+  (so `whoami` inside `echo $(whoami)` matches a deny rule aimed at `whoami`); bash
+  brace expansion `{a,b}` is judged member by member; redirections have their **target path resolved** and compared against workspace ∪
   authorized directories; heredoc bodies with a **quoted delimiter** are treated as
   data (an unquoted body's command substitutions are still judged);
 - **anything that cannot be parsed fails closed** (process substitution `<(...)`, `$((`,

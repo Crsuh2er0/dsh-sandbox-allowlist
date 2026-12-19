@@ -1381,6 +1381,10 @@ try {
     assert.deepEqual(pathTokens('-t:Sym'), [], 'nor is a one-letter parameter value')
     assert.deepEqual(pathTokens('-ty:File'), [], 'nor a prefix-shaped one')
     assert.deepEqual(pathTokens('-boD:evil'), ['D:evil'], 'a drive-relative value after a short cluster is still a path')
+    assert.deepEqual(pathTokens('dir/{a,b}/x'), ['dir/a/x', 'dir/b/x'], 'bash brace expansion yields every member')
+    assert.deepEqual(pathTokens('{C:,D:}/x'), ['C:/x', 'D:/x'], 'a brace group can introduce another drive')
+    assert.deepEqual(pathTokens('{a,{b,c}}/x'), ['a/x', 'b/x', 'c/x'], 'nested groups expand recursively')
+    assert.deepEqual(pathTokens('"{a,b}/x"'), ['{a,b}/x'], 'quoted braces stay literal')
     assert.deepEqual(pathTokens('a ..'), ['..'], 'a bare parent directory is path-like')
     const colonWrite = classifyStatement(describeStatement('Out-File -FilePath:D:\\Secrets\\log.txt'), { inScope: (token) => !token.startsWith('D:') })
     assert.deepEqual(colonWrite.outside, ['D:\\Secrets\\log.txt'], 'the colon form is scope-checked like the spaced form')
@@ -1503,6 +1507,8 @@ try {
     assert.equal(kind('git branch --delete old'), 'destructive', 'branch --delete deletes a ref')
     assert.equal(kind('git branch "--delete" old'), 'destructive', 'quoting a flag does not make it a value')
     assert.equal(kind('git checkout --force main'), 'destructive', 'checkout --force discards changes')
+    assert.equal(kind('git rebase --edit-todo'), 'opaque', 'editing the todo list opens the editor')
+    assert.equal(kind('git branch --edit-description feature'), 'opaque', 'editing a branch description opens it too')
     assert.deepEqual(splitCommandSegments('cat <&3', 'bash'), ['cat <&3'], 'input-side fd duplication is not a separator')
     assert.equal(kind('git branch -a'), 'read', 'branch -a lists all branches')
     if (process.platform === 'win32') {
@@ -1990,6 +1996,14 @@ try {
       decide({ source: { rules: [] }, tool: 'pwsh', command: 'Get-Content (Get-ChildItem D:/Repo/secret.pem)', phase: 'escalation', context: noReadContext }).escalate,
       false,
       'a noRead target inside a pwsh subexpression blocks escalation',
+    )
+    assert.equal(escalate({ rules: [], default: 'delegate' }, 'mkdir {D:/Elsewhere/a,D:/Elsewhere/b}').escalate, false, 'brace-expanded members are scope-checked')
+    assert.equal(escalate({ rules: [], default: 'delegate' }, 'mkdir {a,b}').escalate, true, 'in-scope brace members still auto-escalate')
+    assert.equal(escalate({ rules: [], default: 'delegate' }, 'echo hi > {D:/Elsewhere/a,D:/Elsewhere/b}').escalate, false, 'brace-expanded redirect targets are scope-checked')
+    assert.equal(
+      decide({ source: { rules: [] }, tool: 'bash', command: 'cat {secret.pem,x}', phase: 'escalation', context: noReadContext }).escalate,
+      false,
+      'a brace member matching noRead blocks escalation',
     )
 
     const explained = explainDecision(denyWins)
