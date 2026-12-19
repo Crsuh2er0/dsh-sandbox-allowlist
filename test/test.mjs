@@ -2123,12 +2123,19 @@ try {
       false,
       'a glued option value cannot hide a noRead target',
     )
-    const dirNoRead = { ...context, noRead: (path) => /(^|\/)vault(\/|$)/i.test(String(path).replace(/\\/g, '/')) ? { action: 'deny', pattern: 'D:/Repo/Vault/**' } : null }
+    const dirNoRead = { ...context, noRead: (path) => /\/vault\/.+/i.test(String(path).replace(/\\/g, '/')) ? { action: 'deny', pattern: 'D:/Repo/Vault/**' } : null }
     for (const command of ['cat D:/Repo/Vault/secret.pem', 'cat Vault/secret.pem', 'cat ./Vault/secret.pem']) {
       assert.equal(
         decide({ source: { rules: [] }, tool: 'bash', command, phase: 'escalation', context: dirNoRead }).escalate,
         false,
         'a dir noRead rule covers relative spellings too: ' + command,
+      )
+    }
+    for (const command of ['cd Vault && cat config.json', 'cd D:/Repo/Vault && cat config.json', 'cd Vault && cat ./config.json']) {
+      assert.equal(
+        decide({ source: { rules: [{ pattern: 'cd *', action: 'allow' }, { pattern: 'cat *', action: 'allow' }], default: 'delegate' }, tool: 'bash', command, phase: 'escalation', context: dirNoRead }).escalate,
+        false,
+        'a cd before the target cannot hide a dir noRead target: ' + command,
       )
     }
     assert.equal(escalate({ rules: [], default: 'delegate' }, 'mkdir {D:/Elsewhere/a,D:/Elsewhere/b}').escalate, false, 'brace-expanded members are scope-checked')
