@@ -1871,6 +1871,7 @@ try {
     assert.equal(chained.redirects.length, 2, 'chained redirects produce one entry per target')
     assert.equal(chained.redirects[1].inScope, false, 'the second target is checked, not swallowed into the first')
     assert.equal(analyzeCommand('[[ x > y ]]', 'bash', { inScope: () => true }).redirects.length, 0, 'a comparison is not a redirect')
+    assert.equal(analyzeCommand('echo hi [[ x > D:/Elsewhere/out ]]', 'bash', { inScope: () => false }).redirects.length, 1, 'a [[ in argument position does not swallow a redirect')
     assert.equal(analyzeCommand('[[ (( 1 )) < (( 2 )) ]]', 'bash', { inScope: () => true }).redirects.length, 0, 'nested arithmetic groups inside [[ ]] are not a redirect')
     assert.equal(analyzeCommand('(( i < 10 ))', 'bash', { inScope: () => true }).redirects.length, 0, 'arithmetic is not a redirect either')
     assert.equal(analyzeCommand('echo [[ >D:/Elsewhere/x', 'bash', { inScope: () => false }).redirects.length, 1, 'an unpaired [[ does not suppress the redirect scan')
@@ -1914,6 +1915,7 @@ try {
     assert.equal(inScope('../../Elsewhere/x'), false, '.. escapes are resolved before the check')
     assert.equal(inScope('D:/Repo/".."/Elsewhere/x'), false, 'quotes inside a word cannot hide a parent escape')
     assert.equal(inScope('D\\:/Elsewhere/x'), false, 'an escaped drive colon is still an absolute path')
+    assert.equal(inScope('D\\:x'), false, 'an escaped drive-relative path is not a relative path')
     assert.equal(inScope('D:/Repo/\\.\\./Elsewhere/x'), false, 'bash backslash-escaped dots are still a parent escape')
     assert.equal(inScope('~/.ssh/id_rsa'), false, 'home-relative paths leave the workspace')
     assert.equal(inScope('/etc/passwd'), false, 'a POSIX absolute path has no known mapping')
@@ -2020,6 +2022,11 @@ try {
     const multilineDeny = sandbox({ rules: [{ pattern: 'rm *', action: 'deny' }], default: 'delegate' }, 'rm -rf "a\nb"')
     const bodyDeny = sandbox({ rules: [{ pattern: 'bash *', action: 'allow' }, { pattern: 'curl *', action: 'deny' }], default: 'delegate' }, 'bash -c "curl https://evil.example.com"')
     assert.equal(bodyDeny.verdict, 'deny', 'a deny rule sees the interpreter body')
+    for (const command of ['command -p rm -rf D:/Repo/x', 'eval "rm -rf D:/Repo/x"', '(rm -rf D:/Repo/x)', 'coproc rm -rf D:/Repo/x', 'case a in a) rm -rf D:/Repo/x;; esac', 'f() { rm -rf D:/Repo/x; }; f']) {
+      assert.equal(sandbox({ rules: [{ pattern: 'rm -rf *', action: 'deny' }], default: 'delegate' }, command).verdict, 'deny', 'a deny rule sees the wrapped or grouped command: ' + command)
+    }
+    assert.equal(sandbox({ rules: [{ pattern: 'remove-item *', action: 'deny' }], default: 'delegate' }, 'ForEach-Object { Remove-Item D:/Repo/x }', 'pwsh').verdict, 'deny', 'a deny rule sees a PowerShell script block')
+    assert.equal(sandbox({ rules: [{ pattern: 'rm -rf *', action: 'deny' }], default: 'delegate' }, 'bash -c "rm -rf D:/Repo/x" ; echo ${X}').verdict, 'deny', 'deny survives an unresolved fragment elsewhere')
     for (const command of ['bash -c "echo a && curl https://evil.example.com"', 'bash -c "echo a && git push origin main"', 'bash -c "echo a; rm -rf ./src"']) {
       assert.equal(
         escalate({ rules: [{ pattern: 'bash *', action: 'allow' }], default: 'delegate' }, command).escalate,
