@@ -220,7 +220,9 @@ why a PowerShell pipeline does not require enumerating every cmdlet.
    `$( … )`, backticks and PowerShell `( … )` are expanded recursively and judged together; redirection
    targets are **resolved to paths** and compared against the workspace ∪ authorized
    directories; heredoc bodies with a **quoted delimiter** are treated as data
-   (an unquoted body's `$( … )` is still expanded and judged); `FOO=bar cmd` has
+   (an unquoted body's `$( … )` is still expanded and judged; the delimiter is a
+   whole bash word and may contain `-` `.` `@`, and an unterminated heredoc fails
+   closed); `FOO=bar cmd` has
    its prefix stripped before judging. Structures that cannot be parsed (process substitution,
    `$((`, unbalanced quotes, excessive recursion) **fail closed** to a human.
 2. **Classify (semantics)**: each individual command falls into one of `read` /

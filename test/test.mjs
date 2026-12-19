@@ -1807,6 +1807,10 @@ try {
     assert.ok(testExpression.statements.some((statement) => statement.program === 'rm'), 'a shift inside [[ ]] is not a heredoc opener')
     const quotedTest = analyzeCommand("echo '[[ ' ; cat secret.pem <<EOF\nbody\nEOF", 'bash', { inScope: () => true })
     assert.equal(quotedTest.statements.some((statement) => statement.program === 'body'), false, 'a quoted [[ does not suppress the heredoc')
+    const dashedHeredoc = analyzeCommand('cat <<END-OF\nb\nEND-OF\nrm -rf /tmp/z', 'bash', { inScope: () => true })
+    assert.ok(dashedHeredoc.statements.some((statement) => statement.program === 'rm'), 'a non-word delimiter terminates the heredoc')
+    const openHeredoc = analyzeCommand('cat <<EOF\nhello\nrm -rf x', 'bash', { inScope: () => true })
+    assert.ok(openHeredoc.unresolved.some((item) => item.kind === 'unterminated-heredoc'), 'an unterminated heredoc is unresolved')
 
     // 回归（Critical 1）：未加引号的分隔符不抑制展开——heredoc 正文里的
     // $(...) / 反引号仍会执行，必须递归判定；加引号的分隔符才是纯数据。
@@ -1846,6 +1850,7 @@ try {
     assert.equal(chained.redirects[1].inScope, false, 'the second target is checked, not swallowed into the first')
     assert.equal(analyzeCommand('[[ x > y ]]', 'bash', { inScope: () => true }).redirects.length, 0, 'a comparison is not a redirect')
     assert.equal(analyzeCommand('(( i < 10 ))', 'bash', { inScope: () => true }).redirects.length, 0, 'arithmetic is not a redirect either')
+    assert.equal(analyzeCommand('echo [[ >D:/Elsewhere/x', 'bash', { inScope: () => false }).redirects.length, 1, 'an unpaired [[ does not suppress the redirect scan')
 
     // 回归（H1）：目标是命令替换的重定向不可解析（fail-closed），绝不判无害
     const dynamicTarget = analyzeCommand('echo pwned > $(cat t.txt)', 'bash', { inScope: () => true })
@@ -1888,6 +1893,8 @@ try {
     assert.equal(inScope('/etc/passwd'), false, 'a POSIX absolute path has no known mapping')
     assert.equal(inScope('$OUT'), false, 'a bare variable cannot be proven in scope')
     assert.equal(inScope('$HOME/x'), false, 'a variable-prefixed path cannot be proven in scope')
+    assert.equal(inScope('>D:/Elsewhere/x'), false, 'a redirect operator on a token does not make it relative')
+    assert.equal(inScope('&>D:/Elsewhere/x'), false, 'same for the combined form')
     assert.equal(inScope('D:/Repo/$DIR/x'), false, 'an embedded variable cannot be proven in scope')
     // 回归（L1）：无 cwd 时相对路径不可证明在界内（fail-closed）；POSIX 根的
     // 宿主上 POSIX 绝对路径可以正常比较。
@@ -1967,6 +1974,10 @@ try {
     const outOfScopeSuggestion = escalate({ rules: [], default: 'delegate' }, 'mkdir D:/Elsewhere/x')
     assert.equal(outOfScopeSuggestion.escalate, false, 'an out-of-scope write is refused')
     assert.equal(outOfScopeSuggestion.trace.suggestions.length, 0, 'and no allow suggestion is offered: a rule cannot override the rail')
+    assert.doesNotThrow(
+      () => decide({ source: { rules: [] }, tool: 'bash', command: 'grep -f' + 'a'.repeat(100000), phase: 'escalation', context: { ...context, noRead: () => null } }),
+      'a huge glued argument does not exhaust the process',
+    )
     for (const target of ['..', '\\Windows\\Temp\\evil']) {
       const relative = escalate({ rules: [{ pattern: 'curl *', action: 'allow' }], default: 'delegate' }, `curl -o ${target} https://example.com`)
       assert.equal(relative.escalate, false, `a relative/rooted target (${target}) is checked like any other path`)
