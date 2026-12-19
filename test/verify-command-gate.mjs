@@ -111,6 +111,8 @@ for (const command of [
   '( whoami /all )', 'time whoami /all', 'nohup whoami /all', 'FOO=1 whoami /all',
   'sudo env whoami /all',
   'sudo -u root whoami /all',
+  "env -S 'whoami /all'",
+  "env --split-string 'whoami /all'",
   'sudo --user root whoami /all',
   'env -i whoami /all',
   'env FOO=1 -i whoami /all',
