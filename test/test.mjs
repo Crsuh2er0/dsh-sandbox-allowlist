@@ -1853,6 +1853,7 @@ try {
     assert.equal(chained.redirects.length, 2, 'chained redirects produce one entry per target')
     assert.equal(chained.redirects[1].inScope, false, 'the second target is checked, not swallowed into the first')
     assert.equal(analyzeCommand('[[ x > y ]]', 'bash', { inScope: () => true }).redirects.length, 0, 'a comparison is not a redirect')
+    assert.equal(analyzeCommand('[[ (( 1 )) < (( 2 )) ]]', 'bash', { inScope: () => true }).redirects.length, 0, 'nested arithmetic groups inside [[ ]] are not a redirect')
     assert.equal(analyzeCommand('(( i < 10 ))', 'bash', { inScope: () => true }).redirects.length, 0, 'arithmetic is not a redirect either')
     assert.equal(analyzeCommand('echo [[ >D:/Elsewhere/x', 'bash', { inScope: () => false }).redirects.length, 1, 'an unpaired [[ does not suppress the redirect scan')
 
@@ -1893,6 +1894,8 @@ try {
     assert.equal(pwshScope('`D:/Elsewhere/x'), false, 'a pwsh backtick-escaped path cannot be proven in scope')
     assert.equal(inScope('D:'), false, 'a bare drive names its cwd')
     assert.equal(inScope('../../Elsewhere/x'), false, '.. escapes are resolved before the check')
+    assert.equal(inScope('D:/Repo/".."/Elsewhere/x'), false, 'quotes inside a word cannot hide a parent escape')
+    assert.equal(inScope('D\\:/Elsewhere/x'), false, 'an escaped drive colon is still an absolute path')
     assert.equal(inScope('~/.ssh/id_rsa'), false, 'home-relative paths leave the workspace')
     assert.equal(inScope('/etc/passwd'), false, 'a POSIX absolute path has no known mapping')
     assert.equal(inScope('$OUT'), false, 'a bare variable cannot be proven in scope')
@@ -1906,6 +1909,8 @@ try {
     assert.equal(providerScope('HKLM:\\SOFTWARE\\X'), false, 'a registry provider path is not a file path')
     assert.equal(providerScope('Env:\\PATH'), false, 'nor an environment provider path')
     assert.equal(providerScope('FileSystem::C:/ws/repo/x'), true, 'the filesystem provider is stripped and judged')
+    assert.equal(providerScope('Microsoft.PowerShell.Core\\FileSystem::C:/ws/repo/x'), true, 'a module-qualified provider is stripped too')
+    assert.equal(providerScope('Microsoft.PowerShell.Core\\FileSystem::C:/Windows'), false, 'and its target is judged')
     assert.equal(inScope('D:/Repo/$DIR/x'), false, 'an embedded variable cannot be proven in scope')
     // 回归（L1）：无 cwd 时相对路径不可证明在界内（fail-closed）；POSIX 根的
     // 宿主上 POSIX 绝对路径可以正常比较。
@@ -2091,6 +2096,13 @@ try {
       false,
       'a noRead target inside a pwsh subexpression blocks escalation',
     )
+    for (const command of ['cat "secret".pem', 'cat ./"secret".pem', 'cat ."secret.pem"']) {
+      assert.equal(
+        decide({ source: { rules: [] }, tool: 'bash', command, phase: 'escalation', context: noReadContext }).escalate,
+        false,
+        'quotes inside a word cannot hide a noRead target: ' + command,
+      )
+    }
     assert.equal(escalate({ rules: [], default: 'delegate' }, 'mkdir {D:/Elsewhere/a,D:/Elsewhere/b}').escalate, false, 'brace-expanded members are scope-checked')
     assert.equal(escalate({ rules: [], default: 'delegate' }, 'mkdir {a,b}').escalate, true, 'in-scope brace members still auto-escalate')
     assert.equal(escalate({ rules: [], default: 'delegate' }, 'echo hi > {D:/Elsewhere/a,D:/Elsewhere/b}').escalate, false, 'brace-expanded redirect targets are scope-checked')

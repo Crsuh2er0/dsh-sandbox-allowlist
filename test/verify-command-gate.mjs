@@ -104,6 +104,17 @@ assert.equal(decision.kind, 'deny', '&& chain is segmented — the rider hits th
 decision = await terminal.bash('pnpm lint & whoami /all')
 assert.equal(decision.kind, 'deny', 'single & chain is segmented too')
 
+// Wrapper words and assignment prefixes run the rest as a command: a deny rule
+// must still see through them (bash reserved words, builtins, env prefixes).
+for (const command of [
+  'then whoami /all', 'command whoami /all', '! whoami /all', '{ whoami /all; }',
+  '( whoami /all )', 'time whoami /all', 'nohup whoami /all', 'FOO=1 whoami /all',
+  'sudo env whoami /all',
+]) {
+  decision = await terminal.bash(command)
+  assert.equal(decision.kind, 'deny', 'a wrapper prefix does not hide the deny rule: ' + command)
+}
+
 decision = await terminal.bash('pnpm lint; pnpm typecheck')
 assert.deepEqual(decision, { kind: 'allow' }, 'all-allow segments keep the allow disposition')
 
