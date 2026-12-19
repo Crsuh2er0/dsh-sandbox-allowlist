@@ -1896,6 +1896,7 @@ try {
     assert.equal(inScope('../../Elsewhere/x'), false, '.. escapes are resolved before the check')
     assert.equal(inScope('D:/Repo/".."/Elsewhere/x'), false, 'quotes inside a word cannot hide a parent escape')
     assert.equal(inScope('D\\:/Elsewhere/x'), false, 'an escaped drive colon is still an absolute path')
+    assert.equal(inScope('D:/Repo/\\.\\./Elsewhere/x'), false, 'bash backslash-escaped dots are still a parent escape')
     assert.equal(inScope('~/.ssh/id_rsa'), false, 'home-relative paths leave the workspace')
     assert.equal(inScope('/etc/passwd'), false, 'a POSIX absolute path has no known mapping')
     assert.equal(inScope('$OUT'), false, 'a bare variable cannot be proven in scope')
