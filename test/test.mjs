@@ -816,6 +816,7 @@ try {
   // 回归：点段拼写不得绕过目录规则（gate 与 fs 层比较口径一致）。
   if (process.platform === 'win32') {
     assert.equal(resolveNoRead(vaultRules, 'D:\\Vault\\sub\\..\\secret.txt')?.action, 'deny', 'a .. spelling still hits the dir rule')
+    assert.equal(resolveNoRead(vaultRules, '\\\\?\\D:\\Vault\\secret.txt')?.action, 'deny', 'an extended-length spelling hits the dir rule')
     assert.equal(resolveNoRead(vaultRules, 'D:\\Vault\\.\\secret.txt')?.action, 'deny', 'a . segment still hits the dir rule')
     assert.equal(resolveNoRead(vaultRules, 'D:\\Vault2\\..\\Vault\\x.txt')?.action, 'deny', 'a sibling detour still resolves under the rule')
   }
@@ -1309,6 +1310,8 @@ try {
     const allowQuoted = compileCommandRules([{ pattern: 'git status*', action: 'allow' }])
     assert.equal(allowQuoted('bash', 'git "status" --porcelain'), 'allow', 'allow follows the quote-decoded spelling')
     assert.equal(allowQuoted('bash', 'git {status,push}'), null, 'but not a brace expansion it did not name')
+    const escapedProgram = compileCommandRules([{ pattern: 'rm *', action: 'deny' }])
+    assert.equal(escapedProgram('bash', 'r\\m -rf x'), 'deny', 'a backslash-escaped program still matches the deny rule')
 
     assert.ok(validateCommandRule({ action: 'allow' }) !== null, 'a rule without a pattern is refused')
     assert.ok(validateCommandRule({ pattern: 'git *', action: 'grant' }) !== null, 'unknown actions are refused')
@@ -1414,11 +1417,12 @@ try {
     assert.equal(kind('git stash list'), 'read', 'listing stashes stays a read')
     assert.equal(kind('git worktree remove ../x'), 'destructive', 'removing a worktree deletes it')
     // Script blocks are code: executable constructs must not ride `read`.
-    assert.equal(kind('Where-Object { iex $input }'), 'opaque', 'a script block invoking code is opaque')
-    assert.equal(kind("Where-Object { $_.Name -eq '{' ; iex $input }"), 'opaque', 'a quoted brace does not hide the block body')
-    assert.equal(kind("Where-Object { $_.Length -gt '{' ; Remove-Item x }"), 'opaque', 'and a quoted brace before a mutating command is no escape either')
+    assert.equal(kind('Where-Object { iex $input }', { tool: 'pwsh' }), 'opaque', 'a script block invoking code is opaque')
+    assert.equal(kind("Where-Object { $_.Name -eq '{' ; iex $input }", { tool: 'pwsh' }), 'opaque', 'a quoted brace does not hide the block body')
+    assert.equal(kind("Where-Object { $_.Length -gt '{' ; Remove-Item x }", { tool: 'pwsh' }), 'opaque', 'and a quoted brace before a mutating command is no escape either')
     assert.equal(kind('Where-Object { $_.Length -gt 1000 }'), 'read', 'a plain property filter stays a read')
-    assert.equal(kind('Select-Object { .\\x.ps1 }'), 'opaque', 'dot-sourcing inside a block is opaque')
+    assert.equal(kind('cat {a,b}.txt'), 'read', 'bash brace expansion is not a pwsh script block')
+    assert.equal(kind('Select-Object { .\\x.ps1 }', { tool: 'pwsh' }), 'opaque', 'dot-sourcing inside a block is opaque')
     // Provider writes reach outside the filesystem fence (registry Run keys).
     assert.equal(kind('Set-ItemProperty HKCU:\\Software\\x -Name y -Value z'), 'opaque', 'a registry write is not a benign file write')
     assert.equal(kind('New-ItemProperty HKCU:\\Software\\x -Name y -Value z'), 'opaque', 'a registry write is not a benign file write')
@@ -2022,6 +2026,12 @@ try {
       false,
       'a brace member matching noRead blocks escalation',
     )
+    assert.equal(escalate({ rules: [], default: 'delegate' }, 'git stash push -- /outside/x').escalate, false, 'stash pathspecs are scope-checked')
+    assert.equal(
+      decide({ source: { rules: [], default: 'deny' }, tool: 'bash', command: 'cat $(foo', phase: 'sandbox', context }).verdict,
+      'deny',
+      'default=deny covers an unparsable command too',
+    )
 
     const explained = explainDecision(denyWins)
     assert.match(explained, /判定：deny/, 'explainDecision renders the verdict')
@@ -2054,6 +2064,8 @@ try {
     const proposals = new ProposalStore({ threshold: 2 })
     assert.equal(proposals.note({ tool: 'bash', program: 'cargo', rest: 'fmt', kind: 'opaque', phase: 'escalation' }), null, 'below threshold: no proposal yet')
     const proposed = proposals.note({ tool: 'bash', program: 'cargo', rest: 'fmt', kind: 'opaque', phase: 'escalation' })
+    const braceProposals = new ProposalStore({ threshold: 1 })
+    assert.equal(braceProposals.note({ tool: 'bash', program: 'cat', rest: '{a,b}.txt', kind: 'read', phase: 'escalation' }), null, 'a brace argument is not proposed: its literal rule would never match')
     assert.equal(proposed.program, 'cargo', 'the second approval proposes a rule')
     assert.equal(proposed.action, 'allow', 'every proposal is an allow rule (it carries the escalation grant by itself)')
     assert.deepEqual(proposals.proposedRules()[0].pattern, 'cargo fmt*', 'the proposal converts to a pattern rule')
