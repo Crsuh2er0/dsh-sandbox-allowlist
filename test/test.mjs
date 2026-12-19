@@ -2123,6 +2123,14 @@ try {
       false,
       'a glued option value cannot hide a noRead target',
     )
+    const dirNoRead = { ...context, noRead: (path) => /(^|\/)vault(\/|$)/i.test(String(path).replace(/\\/g, '/')) ? { action: 'deny', pattern: 'D:/Repo/Vault/**' } : null }
+    for (const command of ['cat D:/Repo/Vault/secret.pem', 'cat Vault/secret.pem', 'cat ./Vault/secret.pem']) {
+      assert.equal(
+        decide({ source: { rules: [] }, tool: 'bash', command, phase: 'escalation', context: dirNoRead }).escalate,
+        false,
+        'a dir noRead rule covers relative spellings too: ' + command,
+      )
+    }
     assert.equal(escalate({ rules: [], default: 'delegate' }, 'mkdir {D:/Elsewhere/a,D:/Elsewhere/b}').escalate, false, 'brace-expanded members are scope-checked')
     assert.equal(escalate({ rules: [], default: 'delegate' }, 'mkdir {a,b}').escalate, true, 'in-scope brace members still auto-escalate')
     assert.equal(escalate({ rules: [], default: 'delegate' }, 'echo hi > {D:/Elsewhere/a,D:/Elsewhere/b}').escalate, false, 'brace-expanded redirect targets are scope-checked')
