@@ -2162,9 +2162,9 @@ try {
         'an unprovable or wrapped cd cannot hide a dir noRead target: ' + command,
       )
     }
-    for (const command of ['"cd" Vault && cat config.json', "'cd' Vault && cat config.json", "command 'cd' Vault && cat config.json", 'builtin "cd" Vault && cat config.json', 'env -C Vault cat secret.pem', 'env --chdir=Vault cat secret.pem', 'sudo -D Vault cat secret.pem', '(cd Vault && cat secret.pem)']) {
+    for (const command of ['"cd" Vault && cat config.json', "'cd' Vault && cat config.json", "command 'cd' Vault && cat config.json", 'builtin "cd" Vault && cat config.json', 'env -C Vault cat secret.pem', 'env --chdir=Vault cat secret.pem', 'sudo -D Vault cat secret.pem', '(cd Vault && cat secret.pem)', 'bash -c "cat Vault/secret.pem"', "bash -c 'cd Vault && cat secret.pem'", 'env -S "cat Vault/secret.pem"', 'env -S "cd Vault; cat config.json"', 'env -S "-u FOO -C Vault cat secret.pem"']) {
       assert.equal(
-        decide({ source: { rules: [{ pattern: 'cd *', action: 'allow' }, { pattern: 'cat *', action: 'allow' }, { pattern: 'command *', action: 'allow' }, { pattern: 'builtin *', action: 'allow' }, { pattern: 'env *', action: 'allow' }, { pattern: 'sudo *', action: 'allow' }, { pattern: '(cd *', action: 'allow' }], default: 'delegate' }, tool: 'bash', command, phase: 'escalation', context: dirNoRead }).escalate,
+        decide({ source: { rules: [{ pattern: 'cd *', action: 'allow' }, { pattern: 'cat *', action: 'allow' }, { pattern: 'command *', action: 'allow' }, { pattern: 'builtin *', action: 'allow' }, { pattern: 'env *', action: 'allow' }, { pattern: 'sudo *', action: 'allow' }, { pattern: 'bash *', action: 'allow' }, { pattern: '(cd *', action: 'allow' }], default: 'delegate' }, tool: 'bash', command, phase: 'escalation', context: dirNoRead }).escalate,
         false,
         'a quoted cd cannot hide a dir noRead target: ' + command,
       )
