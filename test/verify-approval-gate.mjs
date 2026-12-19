@@ -279,8 +279,10 @@ assert.equal(argvDecision('gitdb status').verdict, 'delegate', 'patterns anchor 
 // (opaque/destructive/external shapes are excluded from suggestions on purpose).
 const refused = decide({ source: source([]), tool: 'bash', command: 'uniq ./a.txt /etc/escape-probe.txt', phase: 'escalation', context: ctx })
 assert.match(explainForPrompt(refused), /未自动放行沙箱升级/, 'the prompt explanation names the outcome')
-assert.match(explainForPrompt(refused), /action: "allow"/, 'and suggests the allow rule that would avoid it')
-assert.match(explainForPrompt(refused), /沙箱外/, 'the suggestion says what allow now means (runs outside the sandbox)')
+// An allow rule cannot override the out-of-scope rail, so none is suggested:
+// the reason points at authorized directories instead.
+assert.doesNotMatch(explainForPrompt(refused), /action: "allow"/, 'no allow suggestion that the rail would ignore')
+assert.match(explainForPrompt(refused), /授权目录/, 'the reason points at the authorized-directories fix')
 
 // ── end-to-end: mount the policy (registers both gates) and dispatch ───────
 const WORKSPACE = process.env.DSH_TEST_WORKSPACE ?? join(tmpdir(), 'dsh-verify-ws')
