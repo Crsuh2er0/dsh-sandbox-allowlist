@@ -2162,6 +2162,13 @@ try {
         'an unprovable or wrapped cd cannot hide a dir noRead target: ' + command,
       )
     }
+    for (const command of ['"cd" Vault && cat config.json', "'cd' Vault && cat config.json"]) {
+      assert.equal(
+        decide({ source: { rules: [{ pattern: 'cd *', action: 'allow' }, { pattern: 'cat *', action: 'allow' }], default: 'delegate' }, tool: 'bash', command, phase: 'escalation', context: dirNoRead }).escalate,
+        false,
+        'a quoted cd cannot hide a dir noRead target: ' + command,
+      )
+    }
     assert.equal(escalate({ rules: [], default: 'delegate' }, 'mkdir {D:/Elsewhere/a,D:/Elsewhere/b}').escalate, false, 'brace-expanded members are scope-checked')
     assert.equal(escalate({ rules: [], default: 'delegate' }, 'mkdir {a,b}').escalate, true, 'in-scope brace members still auto-escalate')
     assert.equal(escalate({ rules: [], default: 'delegate' }, 'echo hi > {D:/Elsewhere/a,D:/Elsewhere/b}').escalate, false, 'brace-expanded redirect targets are scope-checked')
