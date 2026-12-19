@@ -2207,9 +2207,9 @@ try {
       false,
       'an out-of-scope path inside an interpreter body is scope-checked',
     )
-    for (const command of ["bash -c'echo pwn > D:/Elsewhere/out.txt'", "bash '-c' 'cat D:/Elsewhere/secret'", 'bash "-c" "echo pwn > D:/Elsewhere/out.txt"', 'cmd /c "echo pwn > D:/Elsewhere/out.txt"']) {
+    for (const command of ["bash -c'echo pwn > D:/Elsewhere/out.txt'", "bash '-c' 'cat D:/Elsewhere/secret'", 'bash "-c" "echo pwn > D:/Elsewhere/out.txt"', 'cmd /c "echo pwn > D:/Elsewhere/out.txt"', 'cmd /c mkdir D:/Elsewhere/x', 'pwsh -c mkdir D:/Elsewhere/x']) {
       assert.equal(
-        decide({ source: { rules: [{ pattern: 'bash *', action: 'allow' }, { pattern: 'cmd *', action: 'allow' }], default: 'delegate' }, tool: 'bash', command, phase: 'escalation', context }).escalate,
+        decide({ source: { rules: [{ pattern: 'bash *', action: 'allow' }, { pattern: 'cmd *', action: 'allow' }, { pattern: 'pwsh *', action: 'allow' }], default: 'delegate' }, tool: 'bash', command, phase: 'escalation', context }).escalate,
         false,
         'a glued or quoted interpreter option is scope-checked: ' + command,
       )
