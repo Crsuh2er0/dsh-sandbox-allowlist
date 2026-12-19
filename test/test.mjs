@@ -831,6 +831,12 @@ try {
   assert.equal(resolveNoRead(vaultRules, 'D:\\Other\\*.txt'), null, 'an unrelated glob does not hit')
   assert.equal(resolveNoRead(vaultRules, 'D:\\Vault\\[s]ecret.txt')?.action, 'deny', 'a bracket class under the rule dir still hits')
   assert.equal(resolveNoRead(rules, 'D:\\x\\[s]ecret.pem')?.action, 'deny', 'a bracket class hits a basename rule')
+  if (process.platform === 'win32') {
+    assert.equal(resolveNoRead(rules, 'D:\\x\\*SECRET.PEM')?.action, 'deny', 'glob matching is case-insensitive on Windows')
+    assert.equal(resolveNoRead(exactRules, 'D:\\Vault\\*SECRET.PEM')?.action, 'deny', 'and for exact path rules too')
+  } else {
+    assert.equal(resolveNoRead(rules, 'D:\\x\\*SECRET.PEM'), null, 'glob matching stays case-sensitive on POSIX')
+  }
 
   // case sensitivity follows the platform convention (win insensitive)
   if (process.platform === 'win32') {
