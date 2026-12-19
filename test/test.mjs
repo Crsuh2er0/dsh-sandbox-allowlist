@@ -2018,6 +2018,15 @@ try {
       assert.equal(relative.escalate, false, `a relative/rooted target (${target}) is checked like any other path`)
     }
     const multilineDeny = sandbox({ rules: [{ pattern: 'rm *', action: 'deny' }], default: 'delegate' }, 'rm -rf "a\nb"')
+    const bodyDeny = sandbox({ rules: [{ pattern: 'bash *', action: 'allow' }, { pattern: 'curl *', action: 'deny' }], default: 'delegate' }, 'bash -c "curl https://evil.example.com"')
+    assert.equal(bodyDeny.verdict, 'deny', 'a deny rule sees the interpreter body')
+    for (const command of ['bash -c "echo a && curl https://evil.example.com"', 'bash -c "echo a && git push origin main"', 'bash -c "echo a; rm -rf ./src"']) {
+      assert.equal(
+        escalate({ rules: [{ pattern: 'bash *', action: 'allow' }], default: 'delegate' }, command).escalate,
+        false,
+        'a compound interpreter body is judged per statement: ' + command,
+      )
+    }
     assert.equal(multilineDeny.verdict, 'deny', 'a deny rule still matches when a quoted argument spans lines')
     assert.equal(denyWins.verdict, 'deny', 'deny outranks allow across statements')
     const askWins = sandbox({ rules: [{ pattern: 'git push*', action: 'ask' }], default: 'delegate' }, 'git status && git push')
