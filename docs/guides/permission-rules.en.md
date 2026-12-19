@@ -238,6 +238,9 @@ why a PowerShell pipeline does not require enumerating every cmdlet.
   `stash DROP` are not valid spellings). The program token is normalised first (path, quotes and `.exe`/`.cmd`-style suffixes
   stripped) before matching — `git *` also matches
   `"C:\Program Files\Git\git.exe" status`;
+- deny / ask rules also match equivalent spellings: the quote-decoded text, bash brace
+  members, and any glob spelling that could expand to the pattern; allow rules match the
+  literal text or its deterministic quote-decoded spelling only;
 - `*` matches any number of characters, `?` matches a single character; rules are anchored at
   the start of the command (`git *` will not accidentally match `gitdb status`);
 - compound commands are **split and judged per segment** on `;` `|` `&&` `&` `||` and

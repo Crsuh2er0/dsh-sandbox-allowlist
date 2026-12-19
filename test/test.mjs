@@ -1295,6 +1295,20 @@ try {
     if (process.platform === 'win32') {
       assert.equal(pwshCase('pwsh', 'get-content ./f.txt'), 'ask', 'the program token folds on both sides')
     }
+    // 回归：deny/ask 规则对等价拼写与 glob 展开同样生效；allow 只跟随确定性的
+    // 去引号拼写，不覆盖它没有写出的花括号展开。
+    const denyRules = compileCommandRules([
+      { pattern: 'cat *', action: 'allow' },
+      { pattern: 'cat secret*', action: 'deny' },
+    ])
+    for (const spelling of ['cat secret.txt', 'cat "secret.txt"', 'cat {secret.txt,notes.txt}', 'cat [s]ecret.txt', 'cat secr?t.txt']) {
+      assert.equal(denyRules('bash', spelling), 'deny', 'deny covers ' + spelling)
+    }
+    assert.equal(denyRules('bash', 'cat notes.txt'), 'allow', 'an unrelated statement keeps the allow rule')
+    assert.equal(denyRules('bash', 'cat secr?et.txt'), 'allow', 'a ? that cannot produce the denied name stays allowed')
+    const allowQuoted = compileCommandRules([{ pattern: 'git status*', action: 'allow' }])
+    assert.equal(allowQuoted('bash', 'git "status" --porcelain'), 'allow', 'allow follows the quote-decoded spelling')
+    assert.equal(allowQuoted('bash', 'git {status,push}'), null, 'but not a brace expansion it did not name')
 
     assert.ok(validateCommandRule({ action: 'allow' }) !== null, 'a rule without a pattern is refused')
     assert.ok(validateCommandRule({ pattern: 'git *', action: 'grant' }) !== null, 'unknown actions are refused')
@@ -1385,6 +1399,7 @@ try {
     assert.deepEqual(pathTokens('{C:,D:}/x'), ['C:/x', 'D:/x'], 'a brace group can introduce another drive')
     assert.deepEqual(pathTokens('{a,{b,c}}/x'), ['a/x', 'b/x', 'c/x'], 'nested groups expand recursively')
     assert.deepEqual(pathTokens('"{a,b}/x"'), ['{a,b}/x'], 'quoted braces stay literal')
+    assert.deepEqual(pathTokens('{a\\,b}/x'), ['{a,b}/x'], 'an escaped comma is de-escaped for matching')
     assert.deepEqual(pathTokens('a ..'), ['..'], 'a bare parent directory is path-like')
     const colonWrite = classifyStatement(describeStatement('Out-File -FilePath:D:\\Secrets\\log.txt'), { inScope: (token) => !token.startsWith('D:') })
     assert.deepEqual(colonWrite.outside, ['D:\\Secrets\\log.txt'], 'the colon form is scope-checked like the spaced form')
@@ -1394,6 +1409,7 @@ try {
     assert.equal(kind('git checkout main'), 'local-write', 'a branch switch is not destructive')
     assert.equal(kind('git rm x.txt'), 'destructive', 'git rm deletes the tracked file')
     assert.equal(kind('git checkout release-1.2'), 'local-write', 'a dotted branch name is not a file')
+    assert.equal(kind('git checkout {a.txt,b.txt}'), 'destructive', 'brace members are judged as pathspecs')
     assert.equal(kind('git stash drop'), 'destructive', 'dropping a stash discards uncommitted work')
     assert.equal(kind('git stash list'), 'read', 'listing stashes stays a read')
     assert.equal(kind('git worktree remove ../x'), 'destructive', 'removing a worktree deletes it')
@@ -1871,6 +1887,7 @@ try {
     // 回归（C3）：runner 附加参数由包管理器转发给脚本——并入具名脚本体判定
     assert.match(expand('pnpm', 'test -- --reporter dot'), /vitest run -- --reporter dot/, 'runner arguments are folded into the named script body')
     assert.equal(expand('pnpm', 'run lint -- --fix'), 'eslint src -- --fix', 'args reach the named script, not the hooks')
+    assert.match(expand('pnpm', 'run {test,lint}'), /vitest run/, 'brace members resolve the script body')
   }
 
   // ── decision engine: aggregation and explanations ─────────────────────────
