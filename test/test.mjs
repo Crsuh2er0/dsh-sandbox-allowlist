@@ -2027,6 +2027,15 @@ try {
         'a compound interpreter body is judged per statement: ' + command,
       )
     }
+    assert.equal(sandbox({ rules: [{ pattern: 'bash *', action: 'allow' }, { pattern: 'curl *', action: 'deny' }], default: 'delegate' }, 'bash -lc "curl https://evil.example.com"').verdict, 'deny', 'a short option cluster still exposes the body')
+    assert.equal(sandbox({ rules: [{ pattern: 'pwsh *', action: 'allow' }, { pattern: 'curl *', action: 'deny' }], default: 'delegate' }, 'pwsh -Com "curl https://evil.example.com"', 'pwsh').verdict, 'deny', 'a pwsh parameter prefix still exposes the body')
+    for (const command of ['bash -lc "git push origin main"', 'bash -lc "rm -rf ./src"', 'bash -xc "node foo > D:/Elsewhere/out.txt"']) {
+      assert.equal(
+        escalate({ rules: [{ pattern: 'bash *', action: 'allow' }], default: 'delegate' }, command).escalate,
+        false,
+        'a clustered body is judged per statement: ' + command,
+      )
+    }
     assert.equal(multilineDeny.verdict, 'deny', 'a deny rule still matches when a quoted argument spans lines')
     assert.equal(denyWins.verdict, 'deny', 'deny outranks allow across statements')
     const askWins = sandbox({ rules: [{ pattern: 'git push*', action: 'ask' }], default: 'delegate' }, 'git status && git push')
