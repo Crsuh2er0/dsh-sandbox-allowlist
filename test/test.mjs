@@ -2111,6 +2111,18 @@ try {
       false,
       'a backslash-escaped directory segment cannot hide a noRead target',
     )
+    for (const command of ['cat < secret\\.pem', 'cat < se\\cret.pem']) {
+      assert.equal(
+        decide({ source: { rules: [] }, tool: 'bash', command, phase: 'escalation', context: noReadContext }).escalate,
+        false,
+        'a redirect target cannot hide a noRead target: ' + command,
+      )
+    }
+    assert.equal(
+      decide({ source: { rules: [{ pattern: 'tar *', action: 'allow' }], default: 'delegate' }, tool: 'bash', command: 'tar -tfsecret\\.pem', phase: 'escalation', context: noReadContext }).escalate,
+      false,
+      'a glued option value cannot hide a noRead target',
+    )
     assert.equal(escalate({ rules: [], default: 'delegate' }, 'mkdir {D:/Elsewhere/a,D:/Elsewhere/b}').escalate, false, 'brace-expanded members are scope-checked')
     assert.equal(escalate({ rules: [], default: 'delegate' }, 'mkdir {a,b}').escalate, true, 'in-scope brace members still auto-escalate')
     assert.equal(escalate({ rules: [], default: 'delegate' }, 'echo hi > {D:/Elsewhere/a,D:/Elsewhere/b}').escalate, false, 'brace-expanded redirect targets are scope-checked')
