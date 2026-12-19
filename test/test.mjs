@@ -820,6 +820,17 @@ try {
     assert.equal(resolveNoRead(vaultRules, 'D:\\Vault\\.\\secret.txt')?.action, 'deny', 'a . segment still hits the dir rule')
     assert.equal(resolveNoRead(vaultRules, 'D:\\Vault2\\..\\Vault\\x.txt')?.action, 'deny', 'a sibling detour still resolves under the rule')
   }
+  // 回归：glob 目标按「可能命中」判定，不能被 * / ? 拼写绕过
+  assert.equal(resolveNoRead(vaultRules, 'D:\\Vault\\*secret.txt')?.action, 'deny', 'a glob under the rule dir still hits')
+  assert.equal(resolveNoRead(vaultRules, 'D:\\Vault\\s?cret.txt')?.action, 'deny', 'a ? spelling still hits the dir rule')
+  assert.equal(resolveNoRead(vaultRules, 'D:\\*\\secret.txt')?.action, 'deny', 'a glob that can reach the rule dir hits')
+  assert.equal(resolveNoRead(rules, 'D:\\x\\*secret.pem')?.action, 'deny', 'a glob hits a basename rule')
+  assert.equal(resolveNoRead(rules, 'D:\\x\\id_rs?')?.action, 'deny', 'a ? hits an exact-name rule')
+  const exactRules = compileNoReadRules([{ pattern: 'D:\\Vault\\secret.pem', action: 'deny' }])
+  assert.equal(resolveNoRead(exactRules, 'D:\\Vault\\*secret.pem')?.action, 'deny', 'a glob hits an exact path rule')
+  assert.equal(resolveNoRead(vaultRules, 'D:\\Other\\*.txt'), null, 'an unrelated glob does not hit')
+  assert.equal(resolveNoRead(vaultRules, 'D:\\Vault\\[s]ecret.txt')?.action, 'deny', 'a bracket class under the rule dir still hits')
+  assert.equal(resolveNoRead(rules, 'D:\\x\\[s]ecret.pem')?.action, 'deny', 'a bracket class hits a basename rule')
 
   // case sensitivity follows the platform convention (win insensitive)
   if (process.platform === 'win32') {
@@ -2136,6 +2147,13 @@ try {
         decide({ source: { rules: [{ pattern: 'cd *', action: 'allow' }, { pattern: 'cat *', action: 'allow' }], default: 'delegate' }, tool: 'bash', command, phase: 'escalation', context: dirNoRead }).escalate,
         false,
         'a cd before the target cannot hide a dir noRead target: ' + command,
+      )
+    }
+    for (const command of ['cd $(echo Vault) && cat config.json', 'env cd Vault && cat config.json']) {
+      assert.equal(
+        decide({ source: { rules: [{ pattern: 'cd *', action: 'allow' }, { pattern: 'cat *', action: 'allow' }, { pattern: 'env *', action: 'allow' }], default: 'delegate' }, tool: 'bash', command, phase: 'escalation', context: dirNoRead }).escalate,
+        false,
+        'an unprovable or wrapped cd cannot hide a dir noRead target: ' + command,
       )
     }
     assert.equal(escalate({ rules: [], default: 'delegate' }, 'mkdir {D:/Elsewhere/a,D:/Elsewhere/b}').escalate, false, 'brace-expanded members are scope-checked')

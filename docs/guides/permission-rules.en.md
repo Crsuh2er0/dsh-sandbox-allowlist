@@ -439,6 +439,7 @@ Pattern essentials (case-insensitive on Windows):
 - (1) compares the **file name** only: `.env*` covers `.env` / `.env.local`; `id_rsa` does
   not block `id_rsa.pub`;
 - (2) two consecutive `*` cross directories, a single `*` does not;
+- a glob target in a command (e.g. `cat Vault/*.pem`) is judged by the paths it could match: any possible overlap with a rule counts as a hit, so an extra blocked auto-escalation is preferred over a wrong grant;
 - (3) a literal absolute directory = the directory itself plus its whole subtree are
   read-denied, **including directory listings (`listDir`)**; if that path is actually a file,
   it is equivalent to denying that one file; a junction/symlink directory is resolved to
