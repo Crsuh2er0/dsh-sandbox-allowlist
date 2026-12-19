@@ -1415,6 +1415,9 @@ try {
     assert.equal(kind('git checkout main'), 'local-write', 'a branch switch is not destructive')
     assert.equal(kind('git rm x.txt'), 'destructive', 'git rm deletes the tracked file')
     assert.equal(kind('git checkout release-1.2'), 'local-write', 'a dotted branch name is not a file')
+    assert.equal(kind('git checkout -b newbranch origin/main'), 'local-write', 'a new branch start point is a ref, not a pathspec')
+    assert.equal(kind('git checkout -B newbranch origin/main'), 'local-write', 'same for -B')
+    assert.equal(kind('git checkout --orphan newbranch origin/main'), 'local-write', 'and --orphan')
     assert.equal(kind('git checkout {a.txt,b.txt}'), 'destructive', 'brace members are judged as pathspecs')
     assert.equal(kind('git stash drop'), 'destructive', 'dropping a stash discards uncommitted work')
     assert.equal(kind('git stash list'), 'read', 'listing stashes stays a read')
@@ -1429,6 +1432,10 @@ try {
     assert.equal(kind('rg {a,--pre=sh} x'), 'opaque', 'and an executing flag too')
     assert.equal(kind('git log {--paginate,a}'), 'opaque', 'git flags are judged per member as well')
     assert.equal(kind('git config {a,-e} user.name'), 'opaque', 'the editor guard sees a brace member too')
+    const braceAtCap = '{' + Array.from({ length: 255 }, (_, i) => 'p' + i).join(',') + ',-delete}'
+    const braceOverCap = braceAtCap.replace('}', ',extra}')
+    assert.equal(kind('find . ' + braceAtCap), 'destructive', 'the expansion cap boundary is still judged')
+    assert.equal(kind('find . ' + braceOverCap), 'opaque', 'beyond the cap fails closed')
     assert.equal(kind('Select-Object { .\\x.ps1 }', { tool: 'pwsh' }), 'opaque', 'dot-sourcing inside a block is opaque')
     // Provider writes reach outside the filesystem fence (registry Run keys).
     assert.equal(kind('Set-ItemProperty HKCU:\\Software\\x -Name y -Value z'), 'opaque', 'a registry write is not a benign file write')
@@ -2045,6 +2052,13 @@ try {
       'a brace member matching noRead blocks escalation',
     )
     assert.equal(escalate({ rules: [], default: 'delegate' }, 'git stash push -- /outside/x').escalate, false, 'stash pathspecs are scope-checked')
+    const braceOverCapNoRead = '{' + Array.from({ length: 256 }, (_, i) => 'p' + i).join(',') + ',secret.pem}'
+    assert.equal(escalate({ rules: [], default: 'delegate' }, 'find . ' + braceOverCapNoRead).escalate, false, 'an over-cap expansion never auto-escalates')
+    assert.equal(
+      decide({ source: { rules: [] }, tool: 'bash', command: 'cat ' + braceOverCapNoRead, phase: 'escalation', context: noReadContext }).escalate,
+      false,
+      'an over-cap expansion cannot hide a noRead target',
+    )
     assert.equal(escalate({ rules: [], default: 'delegate' }, 'git status {a; rm -rf x}').escalate, false, 'a command hidden after a brace is still split and judged')
     assert.equal(
       decide({ source: { rules: [], default: 'deny' }, tool: 'bash', command: 'cat $(foo', phase: 'sandbox', context }).verdict,
