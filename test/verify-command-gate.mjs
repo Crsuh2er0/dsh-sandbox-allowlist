@@ -110,6 +110,11 @@ for (const command of [
   'then whoami /all', 'command whoami /all', '! whoami /all', '{ whoami /all; }',
   '( whoami /all )', 'time whoami /all', 'nohup whoami /all', 'FOO=1 whoami /all',
   'sudo env whoami /all',
+  'sudo -u root whoami /all',
+  'sudo --user root whoami /all',
+  'env -i whoami /all',
+  'env FOO=1 -i whoami /all',
+  'time -p whoami /all',
 ]) {
   decision = await terminal.bash(command)
   assert.equal(decision.kind, 'deny', 'a wrapper prefix does not hide the deny rule: ' + command)
@@ -294,4 +299,3 @@ assert.equal(calls.downstream, 3, 'mixed allow/unknown line reaches the downstre
 
 console.log('verify-command-gate: all checks passed')
 await policyFiber.dispose()
-
