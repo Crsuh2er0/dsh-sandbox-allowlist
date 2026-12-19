@@ -1420,6 +1420,8 @@ try {
     assert.equal(kind('git checkout --orphan newbranch origin/main'), 'local-write', 'and --orphan')
     assert.equal(kind('git checkout {a.txt,b.txt}'), 'destructive', 'brace members are judged as pathspecs')
     assert.equal(kind('git stash drop'), 'destructive', 'dropping a stash discards uncommitted work')
+    const mvForced = classifyStatement(describeStatement('git mv -f a D:/Elsewhere/b'), { inScope: (token) => !String(token).startsWith('D:/Elsewhere'), tool: 'bash' })
+    assert.deepEqual(mvForced.outside, ['D:/Elsewhere/b'], 'a destructive git form still reports its out-of-scope target')
     assert.equal(kind('git stash list'), 'read', 'listing stashes stays a read')
     assert.equal(kind('git worktree remove ../x'), 'destructive', 'removing a worktree deletes it')
     // Script blocks are code: executable constructs must not ride `read`.
@@ -1803,6 +1805,8 @@ try {
     assert.ok(realHeredoc.statements.some((statement) => statement.text.trim() === 'echo done'), 'statements after the heredoc body are analyzed')
     const testExpression = analyzeCommand('if [[ 1 << SHIFT ]]; then\nrm -rf /tmp/x\necho ok\nfi', 'bash', { inScope: () => true })
     assert.ok(testExpression.statements.some((statement) => statement.program === 'rm'), 'a shift inside [[ ]] is not a heredoc opener')
+    const quotedTest = analyzeCommand("echo '[[ ' ; cat secret.pem <<EOF\nbody\nEOF", 'bash', { inScope: () => true })
+    assert.equal(quotedTest.statements.some((statement) => statement.program === 'body'), false, 'a quoted [[ does not suppress the heredoc')
 
     // 回归（Critical 1）：未加引号的分隔符不抑制展开——heredoc 正文里的
     // $(...) / 反引号仍会执行，必须递归判定；加引号的分隔符才是纯数据。
@@ -1840,6 +1844,8 @@ try {
     })
     assert.equal(chained.redirects.length, 2, 'chained redirects produce one entry per target')
     assert.equal(chained.redirects[1].inScope, false, 'the second target is checked, not swallowed into the first')
+    assert.equal(analyzeCommand('[[ x > y ]]', 'bash', { inScope: () => true }).redirects.length, 0, 'a comparison is not a redirect')
+    assert.equal(analyzeCommand('(( i < 10 ))', 'bash', { inScope: () => true }).redirects.length, 0, 'arithmetic is not a redirect either')
 
     // 回归（H1）：目标是命令替换的重定向不可解析（fail-closed），绝不判无害
     const dynamicTarget = analyzeCommand('echo pwned > $(cat t.txt)', 'bash', { inScope: () => true })
@@ -1952,6 +1958,12 @@ try {
     assert.equal(driveRelative.escalate, false, 'a drive-relative target is unprovable, so it blocks too')
     assert.equal(escalate({ rules: [], default: 'delegate' }, 'sort -oD:evil').escalate, false, 'a glued drive-relative write target blocks too')
     assert.equal(escalate({ rules: [], default: 'delegate' }, 'sort -oD:sub/x in').escalate, false, 'a separator after the drive does not truncate it')
+    const gluedNoRead = { ...context, noRead: (path) => String(path).endsWith('secret.pem') ? { action: 'deny', pattern: '*.pem' } : null }
+    assert.equal(
+      decide({ source: { rules: [] }, tool: 'bash', command: 'grep -fsecret.pem data.txt', phase: 'escalation', context: gluedNoRead }).escalate,
+      false,
+      'a glued short-option value still reaches the noRead rail',
+    )
     const outOfScopeSuggestion = escalate({ rules: [], default: 'delegate' }, 'mkdir D:/Elsewhere/x')
     assert.equal(outOfScopeSuggestion.escalate, false, 'an out-of-scope write is refused')
     assert.equal(outOfScopeSuggestion.trace.suggestions.length, 0, 'and no allow suggestion is offered: a rule cannot override the rail')
