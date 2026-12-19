@@ -2023,10 +2023,14 @@ try {
     const multilineDeny = sandbox({ rules: [{ pattern: 'rm *', action: 'deny' }], default: 'delegate' }, 'rm -rf "a\nb"')
     const bodyDeny = sandbox({ rules: [{ pattern: 'bash *', action: 'allow' }, { pattern: 'curl *', action: 'deny' }], default: 'delegate' }, 'bash -c "curl https://evil.example.com"')
     assert.equal(bodyDeny.verdict, 'deny', 'a deny rule sees the interpreter body')
-    for (const command of ['command -p rm -rf D:/Repo/x', 'eval "rm -rf D:/Repo/x"', '(rm -rf D:/Repo/x)', 'coproc rm -rf D:/Repo/x', 'case a in a) rm -rf D:/Repo/x;; esac', 'case a in x|y) rm -rf D:/Repo/x;; esac', 'f() { rm -rf D:/Repo/x; }; f', 'setsid -w rm -rf D:/Repo/x', 'nohup -- rm -rf D:/Repo/x']) {
+    for (const command of ['command -p rm -rf D:/Repo/x', 'eval "rm -rf D:/Repo/x"', '(rm -rf D:/Repo/x)', 'coproc rm -rf D:/Repo/x', 'case a in a) rm -rf D:/Repo/x;; esac', 'case a in x|y) rm -rf D:/Repo/x;; esac', 'f() { rm -rf D:/Repo/x; }; f', 'setsid -w rm -rf D:/Repo/x', 'nohup -- rm -rf D:/Repo/x', 'function f { rm -rf D:/Repo/x; }; f', 'sudo -Z label rm -rf D:/Repo/x']) {
       assert.equal(sandbox({ rules: [{ pattern: 'rm -rf *', action: 'deny' }], default: 'delegate' }, command).verdict, 'deny', 'a deny rule sees the wrapped or grouped command: ' + command)
     }
     assert.equal(sandbox({ rules: [{ pattern: 'remove-item *', action: 'deny' }], default: 'delegate' }, 'ForEach-Object { Remove-Item D:/Repo/x }', 'pwsh').verdict, 'deny', 'a deny rule sees a PowerShell script block')
+    assert.equal(sandbox({ rules: [{ pattern: 'remove-item *', action: 'deny' }], default: 'delegate' }, 'ForEach-Object { Get-Date; Remove-Item D:/Repo/x }', 'pwsh').verdict, 'deny', 'every statement in a script block is judged')
+    assert.equal(sandbox({ rules: [{ pattern: 'remove-item *', action: 'deny' }], default: 'delegate' }, 'ForEach-Object { Write-Output "a\`" b"; Remove-Item D:/Repo/x }', 'pwsh').verdict, 'deny', 'a pwsh backtick-escaped quote does not swallow the block')
+    assert.equal(sandbox({ rules: [{ pattern: 'rm -rf *', action: 'deny' }], default: 'allow' }, '2>/dev/null rm -rf D:/Repo/x').verdict, 'deny', 'a leading fd number stays part of the redirect')
+    assert.equal(escalate({ rules: [{ pattern: 'cd D:/Elsewhere*', action: 'allow' }], default: 'delegate' }, 'cd D:/Elsewhere && echo hi > x').escalate, false, 'a cd out of the roots cannot be laundered by an allow rule')
     assert.equal(sandbox({ rules: [{ pattern: 'rm -rf *', action: 'deny' }], default: 'delegate' }, 'git commit -m "fix { rm -rf old }"').verdict, 'allow', 'braces inside quotes are text, not a script block (no deny)')
     assert.equal(sandbox({ rules: [{ pattern: 'rm -rf *', action: 'deny' }], default: 'delegate' }, 'bash -c "rm -rf D:/Repo/x" ; echo ${X}').verdict, 'deny', 'deny survives an unresolved fragment elsewhere')
     for (const command of ['bash -c "echo a && curl https://evil.example.com"', 'bash -c "echo a && git push origin main"', 'bash -c "echo a; rm -rf ./src"']) {
