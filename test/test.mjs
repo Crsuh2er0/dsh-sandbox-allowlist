@@ -1893,7 +1893,7 @@ try {
     // 回归（M3）：>&2 等 fd 复制不是分隔符，语句不被 & 拆断
     const fdDup = analyzeCommand('echo hi >&2', 'bash', { inScope: () => true })
     assert.equal(fdDup.statements.length, 1, 'fd duplication keeps the statement whole')
-    assert.ok(fdDup.statements[0].text.includes('>&2'), 'and the fd-dup text survives splitting')
+    assert.equal(fdDup.statements[0].text.trim(), 'echo hi', 'and the fd-dup clause is removed, not left as a program token')
   }
 
   // ── scope predicate (workspace ∪ granted roots) ───────────────────────────
@@ -2030,6 +2030,12 @@ try {
     assert.equal(sandbox({ rules: [{ pattern: 'remove-item *', action: 'deny' }], default: 'delegate' }, 'ForEach-Object { Get-Date; Remove-Item D:/Repo/x }', 'pwsh').verdict, 'deny', 'every statement in a script block is judged')
     assert.equal(sandbox({ rules: [{ pattern: 'remove-item *', action: 'deny' }], default: 'delegate' }, 'ForEach-Object { Write-Output "a\`" b"; Remove-Item D:/Repo/x }', 'pwsh').verdict, 'deny', 'a pwsh backtick-escaped quote does not swallow the block')
     assert.equal(sandbox({ rules: [{ pattern: 'rm -rf *', action: 'deny' }], default: 'allow' }, '2>/dev/null rm -rf D:/Repo/x').verdict, 'deny', 'a leading fd number stays part of the redirect')
+    assert.equal(sandbox({ rules: [{ pattern: 'rm -rf *', action: 'deny' }], default: 'allow' }, '2>&1 rm -rf D:/Repo/x').verdict, 'deny', 'a leading fd duplication is not a program token')
+    assert.equal(sandbox({ rules: [{ pattern: 'rm -rf *', action: 'deny' }], default: 'allow' }, '1>&2 rm -rf D:/Repo/x').verdict, 'deny', 'the same for other fd duplications')
+    assert.equal(sandbox({ rules: [{ pattern: 'rm -rf *', action: 'deny' }], default: 'allow' }, 'coproc NAME rm -rf D:/Repo/x').verdict, 'deny', 'a named coproc still exposes its command')
+    assert.equal(sandbox({ rules: [{ pattern: 'rm -rf *', action: 'deny' }], default: 'delegate' }, "bash -c $'rm -rf D:/Repo/x'").verdict, 'deny', 'an ANSI-C quoted interpreter body is decoded')
+    assert.equal(sandbox({ rules: [{ pattern: 'rm -rf *', action: 'deny' }], default: 'delegate' }, "eval $'rm -rf D:/Repo/x'").verdict, 'deny', 'and the eval spelling too')
+    assert.equal(escalate({ rules: [{ pattern: 'push-location *', action: 'allow' }, { pattern: 'echo *', action: 'allow' }], default: 'delegate' }, 'Push-Location D:/Elsewhere; echo hi > out.txt', 'pwsh').escalate, false, 'the full location cmdlet names are tracked')
     assert.equal(escalate({ rules: [{ pattern: 'cd D:/Elsewhere*', action: 'allow' }], default: 'delegate' }, 'cd D:/Elsewhere && echo hi > x').escalate, false, 'a cd out of the roots cannot be laundered by an allow rule')
     assert.equal(sandbox({ rules: [{ pattern: 'rm -rf *', action: 'deny' }], default: 'delegate' }, 'git commit -m "fix { rm -rf old }"').verdict, 'allow', 'braces inside quotes are text, not a script block (no deny)')
     assert.equal(sandbox({ rules: [{ pattern: 'rm -rf *', action: 'deny' }], default: 'delegate' }, 'bash -c "rm -rf D:/Repo/x" ; echo ${X}').verdict, 'deny', 'deny survives an unresolved fragment elsewhere')
