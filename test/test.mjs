@@ -1801,6 +1801,8 @@ try {
     const plainHeredoc = analyzeCommand('cat <<EOF\nhello\nEOF\n', 'bash', { inScope: () => false })
     assert.ok(plainHeredoc.redirects.every((item) => item.harmless === true), 'a heredoc delimiter is not a path target')
     assert.ok(realHeredoc.statements.some((statement) => statement.text.trim() === 'echo done'), 'statements after the heredoc body are analyzed')
+    const testExpression = analyzeCommand('if [[ 1 << SHIFT ]]; then\nrm -rf /tmp/x\necho ok\nfi', 'bash', { inScope: () => true })
+    assert.ok(testExpression.statements.some((statement) => statement.program === 'rm'), 'a shift inside [[ ]] is not a heredoc opener')
 
     // 回归（Critical 1）：未加引号的分隔符不抑制展开——heredoc 正文里的
     // $(...) / 反引号仍会执行，必须递归判定；加引号的分隔符才是纯数据。
@@ -1846,6 +1848,10 @@ try {
     assert.equal(ampRedirect.redirects[0]?.target, './out.txt', '>&word is an output redirect to word')
     const ampFd = analyzeCommand('cat x >&2', 'bash', { inScope: () => true })
     assert.equal(ampFd.redirects.length, 0, '>&2 stays an fd duplication, not a file redirect')
+    const ampWordOut = analyzeCommand('echo hi >&2x', 'bash', { inScope: () => false })
+    assert.equal(ampWordOut.redirects[0]?.target, '2x', '>&2x is &>2x, not fd 2 plus a stray x')
+    const ampWordIn = analyzeCommand('cat <&3secret.pem', 'bash', { inScope: () => false })
+    assert.equal(ampWordIn.redirects[0]?.target, '3secret.pem', '<&word with a non-fd word is an input redirect')
     const quotedDynamic = analyzeCommand('echo pwned > "out/$(cat t.txt)/report.txt"', 'bash', { inScope: () => true })
     assert.ok(quotedDynamic.unresolved.some((item) => item.kind === 'redirect-target'), 'a substitution ANYWHERE in a quoted target is unresolved too')
 
