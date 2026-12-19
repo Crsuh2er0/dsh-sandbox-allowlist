@@ -1744,6 +1744,11 @@ try {
     assert.deepEqual(backtick.statements.map((statement) => statement.program), ['whoami', 'echo'], 'bash backticks are substitutions')
     const pwshBacktick = analyzeCommand('Write-Output a`;b', 'pwsh', { inScope: () => true })
     assert.equal(pwshBacktick.substitutions.length, 0, 'a pwsh backtick is an escape, never a substitution')
+    // 回归：替换只是词的一部分时，词的最终拼写不可证明（key.pe$(echo m)）。
+    const embedded = analyzeCommand('cat secret.$(echo pem)', 'bash', { inScope: () => true })
+    assert.ok(embedded.unresolved.some((item) => item.kind === 'embedded-substitution'), 'a substitution inside a word is unresolved')
+    const standalone = analyzeCommand('git commit -m "$(date +%F)"', 'bash', { inScope: () => true })
+    assert.equal(standalone.unresolved.length, 0, 'a whole-argument substitution stays resolved')
 
     const depth = analyzeCommand('echo $(echo $(echo $(whoami)))', 'bash', { inScope: () => true, maxDepth: 1 })
     assert.ok(depth.unresolved.some((item) => item.kind === 'depth-exceeded'), 'recursion overflow is unresolved (fail-closed)')
@@ -1937,6 +1942,10 @@ try {
     assert.equal(multilineDeny.verdict, 'deny', 'a deny rule still matches when a quoted argument spans lines')
     assert.equal(denyWins.verdict, 'deny', 'deny outranks allow across statements')
     const askWins = sandbox({ rules: [{ pattern: 'git push*', action: 'ask' }], default: 'delegate' }, 'git status && git push')
+    const askGuardrail = sandbox({ rules: [{ pattern: 'curl*', action: 'ask' }], default: 'delegate' }, 'curl https://example.com')
+    assert.equal(askGuardrail.trace.suggestions.length, 0, 'no allow suggestion for a guardrail class in the ask branch')
+    const askBenign = sandbox({ rules: [{ pattern: 'git status*', action: 'ask' }], default: 'delegate' }, 'git status')
+    assert.ok(askBenign.trace.suggestions.length > 0, 'a benign ask still suggests a rule')
     assert.equal(askWins.verdict, 'ask', 'ask outranks the baseline')
     const baseline = sandbox({ rules: [], default: 'delegate' }, 'git status | cat')
     assert.equal(baseline.verdict, 'allow', 'the baseline allows read-only statements with no rules')
