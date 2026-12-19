@@ -1811,6 +1811,10 @@ try {
     assert.ok(dashedHeredoc.statements.some((statement) => statement.program === 'rm'), 'a non-word delimiter terminates the heredoc')
     const openHeredoc = analyzeCommand('cat <<EOF\nhello\nrm -rf x', 'bash', { inScope: () => true })
     assert.ok(openHeredoc.unresolved.some((item) => item.kind === 'unterminated-heredoc'), 'an unterminated heredoc is unresolved')
+    const tabTerminated = analyzeCommand('cat <<-EOF\n\tbody\n\tEOF\nrm -rf x', 'bash', { inScope: () => true })
+    assert.ok(tabTerminated.statements.some((statement) => statement.program === 'rm'), '<<- terminates on a tab-indented delimiter')
+    const spaceTerminated = analyzeCommand('cat <<-EOF\n\tbody\n EOF\nrm -rf x', 'bash', { inScope: () => true })
+    assert.ok(spaceTerminated.unresolved.some((item) => item.kind === 'unterminated-heredoc'), 'a space-indented delimiter does not terminate <<-')
 
     // 回归（Critical 1）：未加引号的分隔符不抑制展开——heredoc 正文里的
     // $(...) / 反引号仍会执行，必须递归判定；加引号的分隔符才是纯数据。
@@ -1895,6 +1899,13 @@ try {
     assert.equal(inScope('$HOME/x'), false, 'a variable-prefixed path cannot be proven in scope')
     assert.equal(inScope('>D:/Elsewhere/x'), false, 'a redirect operator on a token does not make it relative')
     assert.equal(inScope('&>D:/Elsewhere/x'), false, 'same for the combined form')
+    assert.equal(inScope('2>D:/Elsewhere/x'), false, 'an fd-prefixed redirect is stripped too')
+    assert.equal(inScope('>>>D:/Elsewhere/x'), false, 'and repeated operators')
+    assert.equal(inScope('<<<D:/Elsewhere/x'), false, 'and herestring forms')
+    const providerScope = makeScopePredicate(['C:/ws/repo'], 'C:/ws/repo', 'pwsh')
+    assert.equal(providerScope('HKLM:\\SOFTWARE\\X'), false, 'a registry provider path is not a file path')
+    assert.equal(providerScope('Env:\\PATH'), false, 'nor an environment provider path')
+    assert.equal(providerScope('FileSystem::C:/ws/repo/x'), true, 'the filesystem provider is stripped and judged')
     assert.equal(inScope('D:/Repo/$DIR/x'), false, 'an embedded variable cannot be proven in scope')
     // 回归（L1）：无 cwd 时相对路径不可证明在界内（fail-closed）；POSIX 根的
     // 宿主上 POSIX 绝对路径可以正常比较。
@@ -2145,6 +2156,9 @@ try {
     assert.equal(proposed.program, 'cargo', 'the second approval proposes a rule')
     assert.equal(proposed.action, 'allow', 'every proposal is an allow rule (it carries the escalation grant by itself)')
     assert.deepEqual(proposals.proposedRules()[0].pattern, 'cargo fmt*', 'the proposal converts to a pattern rule')
+    const bareProposals = new ProposalStore({ threshold: 1 })
+    bareProposals.note({ tool: 'bash', program: 'git', rest: '', kind: 'repo-exec', phase: 'escalation' })
+    assert.deepEqual(bareProposals.proposedRules()[0].pattern, 'git', 'a no-argument proposal is an exact pattern')
     assert.match(describeProposal(proposed), /cargo fmt\*/, 'the proposal renders readably')
   }
 
