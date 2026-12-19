@@ -1536,6 +1536,7 @@ try {
     assert.equal(kind('git mv --force a b'), 'destructive', 'mv --force overwrites the target')
     assert.equal(kind('git mv a b -f'), 'destructive', 'and it is recognized after the operands too')
     assert.equal(kind('git commit -m "mv -f x"'), 'local-write', 'a message VALUE is not a flag')
+    assert.equal(kind('git commit -am fix'), 'local-write', 'a glued -am provides the message')
     assert.equal(kind('git commit -m "reset --hard"'), 'local-write', 'a destructive-looking message is still a value')
     assert.equal(kind('git log -D'), 'read', 'log -D is a display option, not a deletion')
     assert.equal(kind('git branch --delete old'), 'destructive', 'branch --delete deletes a ref')
@@ -1662,6 +1663,9 @@ try {
     assert.equal(kind('rg --pre=evil .'), 'opaque', 'rg --pre executes a program')
     assert.equal(kind('rg pattern .'), 'read', 'plain rg stays a read')
     assert.equal(kind('jq -o out.json .'), 'local-write', 'jq -o writes a file')
+    assert.equal(kind('jq -n \'system("touch x")\''), 'opaque', 'jq system() runs a program')
+    assert.equal(kind('jq -f exploit.jq data.json'), 'opaque', 'jq -f loads a program file')
+    assert.equal(kind('sort --compress-program=sh a.txt'), 'opaque', 'sort --compress-program runs a program')
     assert.equal(kind('jq .a f.json'), 'read', 'plain jq stays a read')
     // A glob argument has no literal rule form: proposing `rm **` would
     // authorize more than the command did.
@@ -1756,6 +1760,10 @@ try {
     assert.ok(embedded.unresolved.some((item) => item.kind === 'embedded-substitution'), 'a substitution inside a word is unresolved')
     const standalone = analyzeCommand('git commit -m "$(date +%F)"', 'bash', { inScope: () => true })
     assert.equal(standalone.unresolved.length, 0, 'a whole-argument substitution stays resolved')
+    const embeddedQuoted = analyzeCommand('cat "$(echo config).json"', 'bash', { inScope: () => true })
+    assert.ok(embeddedQuoted.unresolved.some((item) => item.kind === 'embedded-substitution'), 'a literal suffix after a quoted substitution is unresolved')
+    const wholeQuoted = analyzeCommand('cat "$(date)"', 'bash', { inScope: () => true })
+    assert.equal(wholeQuoted.unresolved.length, 0, 'a wholly quoted substitution stays resolved')
 
     const depth = analyzeCommand('echo $(echo $(echo $(whoami)))', 'bash', { inScope: () => true, maxDepth: 1 })
     assert.ok(depth.unresolved.some((item) => item.kind === 'depth-exceeded'), 'recursion overflow is unresolved (fail-closed)')
@@ -2058,6 +2066,12 @@ try {
       decide({ source: { rules: [] }, tool: 'bash', command: 'cat ' + braceOverCapNoRead, phase: 'escalation', context: noReadContext }).escalate,
       false,
       'an over-cap expansion cannot hide a noRead target',
+    )
+    const configNoRead = { ...context, noRead: (path) => String(path).endsWith('config.json') ? { action: 'deny', pattern: 'config.json' } : null }
+    assert.equal(
+      decide({ source: { rules: [] }, tool: 'bash', command: 'cat "$(echo config).json"', phase: 'escalation', context: configNoRead }).escalate,
+      false,
+      'a substitution with a literal suffix cannot hide a noRead target',
     )
     assert.equal(escalate({ rules: [], default: 'delegate' }, 'git status {a; rm -rf x}').escalate, false, 'a command hidden after a brace is still split and judged')
     assert.equal(
