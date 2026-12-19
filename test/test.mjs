@@ -2197,6 +2197,16 @@ try {
       'deny',
       'default=deny covers an unparsable command too',
     )
+    assert.equal(
+      decide({ source: { rules: [{ pattern: 'bash *', action: 'allow' }], default: 'delegate' }, tool: 'bash', command: 'bash -c "echo pwn > D:/Elsewhere/out.txt"', phase: 'escalation', context }).escalate,
+      false,
+      'a redirect inside an interpreter body is scope-checked',
+    )
+    assert.equal(
+      decide({ source: { rules: [{ pattern: 'bash *', action: 'allow' }], default: 'delegate' }, tool: 'bash', command: 'bash -c "cp D:/Elsewhere/x D:/Repo/y"', phase: 'escalation', context }).escalate,
+      false,
+      'an out-of-scope path inside an interpreter body is scope-checked',
+    )
 
     const explained = explainDecision(denyWins)
     assert.match(explained, /判定：deny/, 'explainDecision renders the verdict')
