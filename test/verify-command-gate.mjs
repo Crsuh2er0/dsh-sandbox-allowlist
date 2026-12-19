@@ -116,6 +116,8 @@ for (const command of [
   'env -S"whoami /all"',
   "env -S'whoami /all'",
   'env --split-string="whoami /all"',
+  'env -iS"whoami /all"',
+  "env -iS'whoami /all'",
   'sudo --user root whoami /all',
   'env -i whoami /all',
   'env FOO=1 -i whoami /all',
